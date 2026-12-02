@@ -1,0 +1,14 @@
+.omc/
+bak-auto/
+bak-videos/
+capturas/
+revision/
+herramientas/
+node_modules/
+revisar.json
+variaciones.html
+*.pre-*
+Thumbs.db
+desktop.ini
+.git/
+.gitignore

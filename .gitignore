@@ -11,3 +11,6 @@ variaciones.html
 *.pre-*
 Thumbs.db
 desktop.ini
+.vercel/
+
+.vercel

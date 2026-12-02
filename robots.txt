@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://zoomhass2-glitch.github.io/sitemap.xml
+Sitemap: https://hassiel.vercel.app/sitemap.xml
