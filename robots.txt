@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hassiel.vercel.app/sitemap.xml
+Sitemap: https://hassielestilo.vercel.app/sitemap.xml
