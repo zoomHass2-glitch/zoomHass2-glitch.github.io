@@ -1,0 +1,194 @@
+// Entrada: fondo de puntos en canvas 2D, la web como pantallas, carga diferida de
+// cada seccion con import() dinamico, inclinacion 3D de las tarjetas y reloj.
+// Nada depende de WebGL ni de la tarjeta grafica.
+import './vitals.js';
+import { portada } from './portada.js';
+import { luz } from './luz.js';
+import { deck as makeDeck } from './deck.js';
+import { dibujos } from './dibujos.js';
+import { fondos } from './fondos.js';
+import { letras } from './letras.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- Secciones: cada una se inicia la primera vez que se visita ---------- */
+const panels = Object.fromEntries($$('.panel').map(p => [p.id, p]));
+const cards = $$('.hub-card');
+const loaders = {
+  automatizacion: () => import('./automation.js'),
+  diseno: () => import('./design.js'),
+  web: () => import('./web.js'),
+  video: () => import('./video.js'),
+};
+const ctrls = new Map();
+function ensure(id) {
+  if (!loaders[id]) return Promise.resolve({});
+  if (!ctrls.has(id)) {
+    ctrls.set(
+      id,
+      loaders[id]()
+        .then(m => m.init(panels[id]) || {})
+        .catch(err => {
+          console.error(`No se pudo iniciar la sección ${id}`, err);
+          return {};
+        }),
+    );
+  }
+  return ctrls.get(id);
+}
+
+
+const bg = luz({ reduce });
+
+// Fondo de ondas: el shader "Waves" grabado como video en bucle (20 s), asi no calcula nada en la grafica.
+// Quieto con movimiento reducido y en pausa con la pestaña oculta
+const liquid = document.querySelector('.bg-liquid');
+if (liquid) {
+  liquid.preload = 'auto';
+  // un 3 % mas rapido que la grabacion original
+  liquid.defaultPlaybackRate = liquid.playbackRate = 1.03;
+  const sync = () => (reduce.matches || document.hidden ? liquid.pause() : liquid.play().catch(() => {}));
+  reduce.addEventListener?.('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+}
+const deck = makeDeck({ bg, reduce, ensure });
+// cada pantalla con su propio fondo calculado (js/fondos.js)
+fondos({ reduce });
+// titulos con brillo por letra y barrido en cursiva (js/letras.js)
+letras({ reduce });
+if (location.search.includes('debug')) window.__debug = { bg, deck };
+
+for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open, { x: e.clientX, y: e.clientY }));
+
+// Precarga de las secciones en tiempo muerto, para que el paso sea inmediato
+(window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => Object.keys(loaders).forEach(id => ensure(id)), { timeout: 6000 });
+
+/* ---------- Tarjetas vivas ----------
+   Idea tomada de la tarjeta 3D de 21st (be-ui-tilt-card), pero sin esperar al raton: cada tarjeta
+   flota sola en 3D con su propio ritmo (curva de Lissajous), un muelle (rigidez 200, amortiguacion
+   15, masa 0.3) suaviza todo, el brillo acompana la inclinacion y el dibujo y el icono se desplazan
+   un poco mas que la tarjeta para dar profundidad. Con el raton encima la tarjeta mira al cursor.
+   Solo cambia transform y translate (sin repintar) y se para cuando la portada no se ve. */
+{
+  const AX = 7, AY = 9, MAX = 12, K = 200, C = 15, M = 0.3;
+  const fino = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const grid = $('.orbit');
+  const st = cards.map((c, i) => {
+    // capa del cometa del borde y tapa que deja ver solo un filo de 2 px
+    c.insertAdjacentHTML('afterbegin', '<span class="hc-beam" aria-hidden="true"></span><span class="hc-cover" aria-hidden="true"></span><span class="hc-beam hc-halo" aria-hidden="true"></span><span class="hc-flash" aria-hidden="true"></span>');
+    return { c, g: c.querySelector('.hc-glare'), rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null };
+  });
+  if (fino) for (const s of st) {
+    s.c.addEventListener('pointermove', e => {
+      const b = s.c.getBoundingClientRect();
+      s.cur = [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height];
+    });
+    s.c.addEventListener('pointerleave', () => (s.cur = null));
+  }
+  const mide = new ResizeObserver(es => es.forEach(e => { const s = st.find(x => x.c === e.target); if (s) { s.w = e.target.offsetWidth; s.h = e.target.offsetHeight; } }));
+  for (const s of st) { s.w = s.c.offsetWidth; s.h = s.c.offsetHeight; mide.observe(s.c); }
+  let raf = 0, last = 0, visible = true;
+  // Embestida: tras la entrada, una tarjeta cada 2,6 s se lanza hacia el espectador (translateZ
+  // 110 px en 180 ms), aguanta 300 ms de frente con un golpe de luz y vuelve en 900 ms. Se salta
+  // la que tiene el raton encima. Solo transform y opacidad.
+  const LUNGE_AT = 7000, LUNGE_EVERY = 2600, UP = 180, HOLD = 300, BACK = 900, LUNGE_Z = 110;
+  // cuenta desde ahora (portada() arranca justo despues) y tras el vuelo de entrada, mas corto con .quick
+  let lungeI = -1, lungeT = 0, nextLunge = performance.now() + (document.documentElement.classList.contains('quick') ? LUNGE_AT - 2300 : LUNGE_AT) + 600;
+  const lunge = (s, e) => {
+    // e: 0 quieta, 1 en lo mas cerca
+    s.hit = e;
+    s.c.style.setProperty('--tz', `${(LUNGE_Z * e).toFixed(1)}px`);
+    s.c.style.setProperty('--hit', e.toFixed(3));
+  };
+  const envelope = u => {
+    if (u < UP) { const k = u / UP; return 1 - (1 - k) ** 3; }
+    if (u < UP + HOLD) return 1;
+    const k = Math.min(1, (u - UP - HOLD) / BACK);
+    return 1 - k * k * (3 - 2 * k);
+  };
+  const step = now => {
+    let dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = now / 1000;
+    if (lungeI < 0 && now >= nextLunge) {
+      // siguiente tarjeta en orden, saltando la que esta bajo el cursor
+      let k = 0, i = (st.lastLunge ?? -1);
+      do { i = (i + 1) % st.length; k++; } while (st[i].cur && k <= st.length);
+      if (!st[i].cur) {
+        lungeI = st.lastLunge = i;
+        lungeT = now;
+        const s = st[i];
+        s.z0 = s.c.style.zIndex;
+        s.c.style.zIndex = '9';
+      } else nextLunge = now + 600;
+    }
+    if (lungeI >= 0) {
+      const s = st[lungeI];
+      const u = now - lungeT;
+      lunge(s, envelope(u));
+      if (u >= UP + HOLD + BACK) {
+        lunge(s, 0);
+        s.c.style.zIndex = s.z0 ?? '';
+        lungeI = -1;
+        nextLunge = now + LUNGE_EVERY - (UP + HOLD + BACK);
+      }
+    }
+    for (const s of st) {
+      // destino: el cursor si esta encima; si no, el vaivén propio de la tarjeta
+      let tx, ty, px, py;
+      if (s.cur) {
+        [px, py] = s.cur;
+        ty = (px - 0.5) * MAX;
+        tx = (0.5 - py) * MAX;
+      } else {
+        tx = AX * Math.sin(t * 0.97 + s.f);
+        ty = AY * Math.sin(t * 0.71 + s.f * 1.3);
+      }
+      // al embestir mira de frente al espectador
+      tx *= 1 - s.hit;
+      ty *= 1 - s.hit;
+      // varios pasos cortos: el muelle es casi critico y con pasos largos se vuelve inestable
+      for (let r = dt; r > 0; r -= 1 / 240) {
+        const h = Math.min(r, 1 / 240);
+        s.vx += ((K * (tx - s.rx) - C * s.vx) / M) * h;
+        s.vy += ((K * (ty - s.ry) - C * s.vy) / M) * h;
+        s.rx += s.vx * h;
+        s.ry += s.vy * h;
+      }
+      const c = s.c;
+      c.style.setProperty('--rx', `${s.rx.toFixed(2)}deg`);
+      c.style.setProperty('--ry', `${s.ry.toFixed(2)}deg`);
+      // profundidad: el contenido se adelanta hacia donde se inclina la tarjeta
+      c.style.setProperty('--dx', `${(s.ry * 0.45).toFixed(2)}px`);
+      c.style.setProperty('--dy', `${(-s.rx * 0.45).toFixed(2)}px`);
+      // brillo: en el cursor, o del lado que la inclinacion levanta hacia la luz
+      if (!s.cur) { px = 0.5 + (s.ry / MAX) * 0.9; py = 0.5 - (s.rx / MAX) * 0.9; }
+      // tamano cacheado (ResizeObserver): leer offsetWidth tras escribir estilos forzaba un recalculo por fotograma
+      s.g?.style.setProperty('--gx', `${(px * s.w).toFixed(1)}px`);
+      s.g?.style.setProperty('--gy', `${(py * s.h).toFixed(1)}px`);
+    }
+    raf = requestAnimationFrame(step);
+  };
+  const sync = () => {
+    const on = visible && !document.hidden && !reduce.matches;
+    grid?.classList.toggle('quieta', !on);
+    if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+    if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+    // al pararse, la tarjeta que embestia vuelve a su sitio y a su capa
+    if (!on && lungeI >= 0) { const s = st[lungeI]; lunge(s, 0); s.c.style.zIndex = s.z0 ?? ''; lungeI = -1; nextLunge = performance.now() + 1200; }
+    if (reduce.matches) for (const s of st) { s.c.style.setProperty('--rx', '0deg'); s.c.style.setProperty('--ry', '0deg'); }
+  };
+  const hero = $('.hero');
+  if (hero) new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(hero);
+  document.addEventListener('visibilitychange', sync);
+  reduce.addEventListener?.('change', sync);
+  sync();
+}
+
+// dibujos de las tarjetas en canvas (js/dibujos.js), uno por area
+dibujos({ cards, reduce });
+
+portada({ reduce });

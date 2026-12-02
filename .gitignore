@@ -1,0 +1,13 @@
+# material de trabajo: no se publica
+.omc/
+bak-auto/
+bak-videos/
+capturas/
+revision/
+herramientas/
+node_modules/
+revisar.json
+variaciones.html
+*.pre-*
+Thumbs.db
+desktop.ini

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hassiel Alexander | El mejor diseñador gráfico, automatización, web y vídeo</title>
+<meta name="description" content="Portafolio de Hassiel Alexander, diseñador gráfico y desarrollador de automatizaciones con n8n en Santo Domingo, República Dominicana. Identidad de marca, desarrollo web con SEO, vídeo y 3D.">
+<meta name="author" content="Hassiel Alexander">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://zoomhass2-glitch.github.io/">
+<link rel="alternate" hreflang="es" href="https://zoomhass2-glitch.github.io/">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="profile">
+<meta property="og:url" content="https://zoomhass2-glitch.github.io/">
+<meta property="og:site_name" content="Hassiel Alexander">
+<meta property="og:locale" content="es_DO">
+<meta property="og:title" content="Hassiel Alexander | Automatización, diseño, web y vídeo">
+<meta property="og:description" content="Flujos de n8n, identidades de marca, webs que posicionan y vídeo 3D. Santo Domingo, RD.">
+<meta property="og:image" content="https://zoomhass2-glitch.github.io/assets/img/og.jpg">
+<meta property="og:image:alt" content="Hassiel Alexander, diseñador gráfico y desarrollador de automatizaciones">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hassiel Alexander | Automatización, diseño, web y vídeo">
+<meta name="twitter:description" content="Flujos de n8n, identidades de marca, webs que posicionan y vídeo 3D. Santo Domingo, RD.">
+<meta name="twitter:image" content="https://zoomhass2-glitch.github.io/assets/img/og.jpg">
+<script>
+  // Antes de pintar: activa la entrada animada y decide si toca la carga larga (solo la primera visita)
+  (function () {
+    var d = document.documentElement, quick = false;
+    d.classList.add('js');
+    try { quick = sessionStorage.getItem('visto') === '1'; sessionStorage.setItem('visto', '1'); } catch (e) {}
+    if (quick || location.hash.length > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
+    // Escala de la web segun la ventana, tomando 1280x600 como referencia.
+    // --k: solo crece (ventanas grandes o zoom del navegador por debajo del 100 %); con zoom por encima
+    //      del 100 % no encoge, para que el texto siga creciendo como espera quien hace zoom.
+    // --kh: la portada es una composicion y se escala entera en los dos sentidos, salvo en movil vertical.
+    var mob = matchMedia('(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5)');
+    var scale = function () {
+      var m = Math.min(innerWidth / 1280, innerHeight / 600);
+      var kh = mob.matches ? 1 : Math.min(3, Math.max(0.5, m));
+      d.style.setProperty('--k', Math.min(3, Math.max(1, m)).toFixed(4));
+      d.style.setProperty('--kh', kh.toFixed(4));
+      d.style.setProperty('--kt', Math.min(3, Math.max(0.8, m)).toFixed(4));
+      // con la portada mas baja que 640 px (ya escalada) las tarjetas no llevan la mini animacion
+      d.classList.toggle('hero-low', !mob.matches && innerHeight / kh < 640);
+      // ventana baja una vez escalada: algunas pantallas quitan lineas de ayuda
+      d.classList.toggle('short', innerHeight / Math.max(1, m) < 760);
+    };
+    scale();
+    addEventListener('resize', scale);
+  })();
+</script>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/logo-h-chrome.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..800&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400..600&family=Inter:wght@400..700&display=swap">
+<!-- las cinco geometricas de "lo que sea" (js/letras.js), recortadas a esas letras: unos pocos KB -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=loquesa&display=swap">
+<link rel="preload" as="image" href="assets/img/hassiel-loop-poster.webp" fetchpriority="high">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/portada.css">
+<link rel="stylesheet" href="css/n8n.css">
+<link rel="stylesheet" href="css/flow.css">
+<link rel="modulepreload" href="js/main.js">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://zoomhass2-glitch.github.io/#hassiel",
+      "url": "https://zoomhass2-glitch.github.io/",
+      "name": "Hassiel Alexander",
+      "jobTitle": "Diseñador gráfico y desarrollador de automatizaciones",
+      "image": "https://zoomhass2-glitch.github.io/assets/img/hassiel.webp",
+      "email": "mailto:zoomHass2@icloud.com",
+      "telephone": "+1-809-416-2762",
+      "address": { "@type": "PostalAddress", "addressLocality": "Santo Domingo Este", "addressCountry": "DO" },
+      "alumniOf": [
+        { "@type": "EducationalOrganization", "name": "Instituto Tecnológico de Las Américas (ITLA)" },
+        { "@type": "CollegeOrUniversity", "name": "Universidad Central del Este (UCE)" }
+      ],
+      "knowsAbout": ["n8n", "Automatización de procesos", "Agentes de IA", "Diseño gráfico", "Identidad de marca", "Adobe Illustrator", "Adobe Photoshop", "Adobe After Effects", "Blender", "Desarrollo web", "SEO"],
+      "sameAs": ["https://www.linkedin.com/in/hassiel-alexander/", "https://www.instagram.com/hassielstylecorp/"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://zoomhass2-glitch.github.io/#web",
+      "url": "https://zoomhass2-glitch.github.io/",
+      "name": "Hassiel Alexander, portafolio",
+      "inLanguage": "es",
+      "author": { "@id": "https://zoomhass2-glitch.github.io/#hassiel" }
+    },
+    {
+      "@type": "ProfessionalService",
+      "@id": "https://zoomhass2-glitch.github.io/#servicio",
+      "name": "Hassiel Alexander, diseño y automatización",
+      "url": "https://zoomhass2-glitch.github.io/",
+      "image": "https://zoomhass2-glitch.github.io/assets/img/og.jpg",
+      "telephone": "+1-809-416-2762",
+      "areaServed": "República Dominicana",
+      "address": { "@type": "PostalAddress", "addressLocality": "Santo Domingo Este", "addressCountry": "DO" },
+      "founder": { "@id": "https://zoomhass2-glitch.github.io/#hassiel" },
+      "serviceType": ["Automatización con n8n", "Diseño gráfico e identidad de marca", "Desarrollo web y SEO", "Vídeo y 3D"]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<video class="bg-liquid" muted loop playsinline preload="none" poster="assets/video/ondas.webp" aria-hidden="true"><source src="assets/video/ondas.webm?v=1" type="video/webm; codecs=vp9"><source src="assets/video/ondas.mp4?v=1" type="video/mp4"></video>
+<div class="luz" aria-hidden="true"></div>
+<a class="skip" href="#automatizacion">Saltar al contenido</a>
+<div class="progress" aria-hidden="true"></div>
+<!--SPRITE--><svg class="sprite" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-n8n" viewBox="0 0 24 24"><path fill="currentColor" d="M21.4737 5.6842c-1.1772 0-2.1663.8051-2.4468 1.8947h-2.8955c-1.235 0-2.289.893-2.492 2.111l-.1038.623a1.263 1.263 0 0 1-1.246 1.0555H11.289c-.2805-1.0896-1.2696-1.8947-2.4468-1.8947s-2.1663.8051-2.4467 1.8947H4.973c-.2805-1.0896-1.2696-1.8947-2.4468-1.8947C1.1311 9.4737 0 10.6047 0 12s1.131 2.5263 2.5263 2.5263c1.1772 0 2.1663-.8051 2.4468-1.8947h1.4223c.2804 1.0896 1.2696 1.8947 2.4467 1.8947 1.1772 0 2.1663-.8051 2.4468-1.8947h1.0008a1.263 1.263 0 0 1 1.2459 1.0555l.1038.623c.203 1.218 1.257 2.111 2.492 2.111h.3692c.2804 1.0895 1.2696 1.8947 2.4468 1.8947 1.3952 0 2.5263-1.131 2.5263-2.5263s-1.131-2.5263-2.5263-2.5263c-1.1772 0-2.1664.805-2.4468 1.8947h-.3692a1.263 1.263 0 0 1-1.246-1.0555l-.1037-.623A2.52 2.52 0 0 0 13.9607 12a2.52 2.52 0 0 0 .821-1.4794l.1038-.623a1.263 1.263 0 0 1 1.2459-1.0555h2.8955c.2805 1.0896 1.2696 1.8947 2.4468 1.8947 1.3952 0 2.5263-1.131 2.5263-2.5263s-1.131-2.5263-2.5263-2.5263m0 1.2632a1.263 1.263 0 0 1 1.2631 1.2631 1.263 1.263 0 0 1-1.2631 1.2632 1.263 1.263 0 0 1-1.2632-1.2632 1.263 1.263 0 0 1 1.2632-1.2631M2.5263 10.7368A1.263 1.263 0 0 1 3.7895 12a1.263 1.263 0 0 1-1.2632 1.2632A1.263 1.263 0 0 1 1.2632 12a1.263 1.263 0 0 1 1.2631-1.2632m6.3158 0A1.263 1.263 0 0 1 10.1053 12a1.263 1.263 0 0 1-1.2632 1.2632A1.263 1.263 0 0 1 7.579 12a1.263 1.263 0 0 1 1.2632-1.2632m10.1053 3.7895a1.263 1.263 0 0 1 1.2631 1.2632 1.263 1.263 0 0 1-1.2631 1.2631 1.263 1.263 0 0 1-1.2632-1.2631 1.263 1.263 0 0 1 1.2632-1.2632"/></symbol><symbol id="i-blender" viewBox="0 0 24 24"><path fill="currentColor" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152M7.35 14.831c.006.314.106.922.256 1.398a7.372 7.372 0 0 0 1.593 2.757 8.227 8.227 0 0 0 2.787 2.001 8.947 8.947 0 0 0 3.66.76 8.964 8.964 0 0 0 3.657-.772 8.285 8.285 0 0 0 2.785-2.01 7.428 7.428 0 0 0 1.592-2.762 6.964 6.964 0 0 0 .25-3.074 7.123 7.123 0 0 0-1.016-2.779 7.764 7.764 0 0 0-1.852-2.043h.002L13.566 2.55l-.02-.015c-.492-.378-1.319-.376-1.86.002-.547.382-.609 1.015-.123 1.415l-.001.001 3.126 2.543-9.53.01h-.013c-.788.001-1.545.518-1.695 1.172-.154.665.38 1.217 1.2 1.22V8.9l4.83-.01-8.62 6.617-.034.025c-.813.622-1.075 1.658-.563 2.313.52.667 1.625.668 2.447.004L7.414 14s-.069.52-.063.831zm12.09 1.741c-.97.988-2.326 1.548-3.795 1.55-1.47.004-2.827-.552-3.797-1.538a4.51 4.51 0 0 1-1.036-1.622 4.282 4.282 0 0 1 .282-3.519 4.702 4.702 0 0 1 1.153-1.371c.942-.768 2.141-1.183 3.396-1.185 1.256-.002 2.455.41 3.398 1.175.48.391.87.854 1.152 1.367a4.28 4.28 0 0 1 .522 1.706 4.236 4.236 0 0 1-.239 1.811 4.54 4.54 0 0 1-1.035 1.626"/></symbol><symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol><symbol id="i-html5" viewBox="0 0 24 24"><path fill="currentColor" d="M1.5 0h21l-1.91 21.563L11.977 24l-8.564-2.438L1.5 0zm7.031 9.75l-.232-2.718 10.059.003.23-2.622L5.412 4.41l.698 8.01h9.126l-.326 3.426-2.91.804-2.955-.81-.188-2.11H6.248l.33 4.171L12 19.351l5.379-1.443.744-8.157H8.531z"/></symbol><symbol id="i-css" viewBox="0 0 24 24"><path fill="currentColor" d="M0 0v20.16A3.84 3.84 0 0 0 3.84 24h16.32A3.84 3.84 0 0 0 24 20.16V3.84A3.84 3.84 0 0 0 20.16 0Zm14.256 13.08c1.56 0 2.28 1.08 2.304 2.64h-1.608c.024-.288-.048-.6-.144-.84-.096-.192-.288-.264-.552-.264-.456 0-.696.264-.696.84-.024.576.288.888.768 1.08.72.288 1.608.744 1.92 1.296q.432.648.432 1.656c0 1.608-.912 2.592-2.496 2.592-1.656 0-2.4-1.032-2.424-2.688h1.68c0 .792.264 1.176.792 1.176.264 0 .456-.072.552-.24.192-.312.24-1.176-.048-1.512-.312-.408-.912-.6-1.32-.816q-.828-.396-1.224-.936c-.24-.36-.36-.888-.36-1.536 0-1.44.936-2.472 2.424-2.448m5.4 0c1.584 0 2.304 1.08 2.328 2.64h-1.608c0-.288-.048-.6-.168-.84-.096-.192-.264-.264-.528-.264-.48 0-.72.264-.72.84s.288.888.792 1.08c.696.288 1.608.744 1.92 1.296.264.432.408.984.408 1.656.024 1.608-.888 2.592-2.472 2.592-1.68 0-2.424-1.056-2.448-2.688h1.68c0 .744.264 1.176.792 1.176.264 0 .456-.072.552-.24.216-.312.264-1.176-.048-1.512-.288-.408-.888-.6-1.32-.816-.552-.264-.96-.576-1.2-.936s-.36-.888-.36-1.536c-.024-1.44.912-2.472 2.4-2.448m-11.031.018c.711-.006 1.419.198 1.839.63.432.432.672 1.128.648 1.992H9.336c.024-.456-.096-.792-.432-.96-.312-.144-.768-.048-.888.24-.12.264-.192.576-.168.864v3.504c0 .744.264 1.128.768 1.128a.65.65 0 0 0 .552-.264c.168-.24.192-.552.168-.84h1.776c.096 1.632-.984 2.712-2.568 2.688-1.536 0-2.496-.864-2.472-2.472v-4.032c0-.816.24-1.44.696-1.848.432-.408 1.146-.624 1.857-.63"/></symbol><symbol id="i-javascript" viewBox="0 0 24 24"><path fill="currentColor" d="M0 0h24v24H0V0zm22.034 18.276c-.175-1.095-.888-2.015-3.003-2.873-.736-.345-1.554-.585-1.797-1.14-.091-.33-.105-.51-.046-.705.15-.646.915-.84 1.515-.66.39.12.75.42.976.9 1.034-.676 1.034-.676 1.755-1.125-.27-.42-.404-.601-.586-.78-.63-.705-1.469-1.065-2.834-1.034l-.705.089c-.676.165-1.32.525-1.71 1.005-1.14 1.291-.811 3.541.569 4.471 1.365 1.02 3.361 1.244 3.616 2.205.24 1.17-.87 1.545-1.966 1.41-.811-.18-1.26-.586-1.755-1.336l-1.83 1.051c.21.48.45.689.81 1.109 1.74 1.756 6.09 1.666 6.871-1.004.029-.09.24-.705.074-1.65l.046.067zm-8.983-7.245h-2.248c0 1.938-.009 3.864-.009 5.805 0 1.232.063 2.363-.138 2.711-.33.689-1.18.601-1.566.48-.396-.196-.597-.466-.83-.855-.063-.105-.11-.196-.127-.196l-1.825 1.125c.305.63.75 1.172 1.324 1.517.855.51 2.004.675 3.207.405.783-.226 1.458-.691 1.811-1.411.51-.93.402-2.07.397-3.346.012-2.054 0-4.109 0-6.179l.004-.056z"/></symbol><symbol id="i-lighthouse" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0l5.5 3.5v5H20v3h-2.25l2 12.5H4.25l2-12.5H4v-3h2.5V3.53zm2.94 13.25l-6.22 2.26L8 20.04l7.5-2.75zM12 3.56L9.5 5.17V8.5h5V5.15Z"/></symbol><symbol id="i-google" viewBox="0 0 24 24"><path fill="currentColor" d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></symbol><symbol id="i-figma" viewBox="0 0 24 24"><path fill="currentColor" d="M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z"/></symbol><symbol id="i-dribbble" viewBox="0 0 24 24"><path fill="currentColor" d="M12 24C5.385 24 0 18.615 0 12S5.385 0 12 0s12 5.385 12 12-5.385 12-12 12zm10.12-10.358c-.35-.11-3.17-.953-6.384-.438 1.34 3.684 1.887 6.684 1.992 7.308 2.3-1.555 3.936-4.02 4.395-6.87zm-6.115 7.808c-.153-.9-.75-4.032-2.19-7.77l-.066.02c-5.79 2.015-7.86 6.025-8.04 6.4 1.73 1.358 3.92 2.166 6.29 2.166 1.42 0 2.77-.29 4-.814zm-11.62-2.58c.232-.4 3.045-5.055 8.332-6.765.135-.045.27-.084.405-.12-.26-.585-.54-1.167-.832-1.74C7.17 11.775 2.206 11.71 1.756 11.7l-.004.312c0 2.633.998 5.037 2.634 6.855zm-2.42-8.955c.46.008 4.683.026 9.477-1.248-1.698-3.018-3.53-5.558-3.8-5.928-2.868 1.35-5.01 3.99-5.676 7.17zM9.6 2.052c.282.38 2.145 2.914 3.822 6 3.645-1.365 5.19-3.44 5.373-3.702-1.81-1.61-4.19-2.586-6.795-2.586-.825 0-1.63.1-2.4.285zm10.335 3.483c-.218.29-1.935 2.493-5.724 4.04.24.49.47.985.68 1.486.08.18.15.36.22.53 3.41-.43 6.8.26 7.14.33-.02-2.42-.88-4.64-2.31-6.38z"/></symbol><symbol id="i-instagram" viewBox="0 0 24 24"><path fill="currentColor" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol><symbol id="i-youtube" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol><symbol id="i-davinciresolve" viewBox="0 0 24 24"><path fill="currentColor" d="M17.621 0 5.977.004c-1.37 0-2.756.345-3.762 1.11a4.925 4.925 0 0 0-1.61 2.003C.233 3.93 0 5.02 0 5.951l.012 12.2c.002 1.604.479 3.057 1.461 4.112.984 1.056 2.462 1.683 4.331 1.691L16.856 24c1.26.005 3.095-.036 4.303-.714 1.075-.605 2.025-1.556 2.497-2.984.278-.84.345-2.084.344-3.147l-.021-11.13c-.002-.888-.15-2.023-.547-2.934-.425-.976-1.181-1.815-2.322-2.425C20.353.26 19.123 0 17.622 0zm0 .93c1.378 0 2.538.295 3.04.565.977.523 1.544 1.166 1.889 1.96.315.721.47 1.793.473 2.572l.018 11.13c.002 1.013-.097 2.257-.298 2.86-.396 1.202-1.146 1.946-2.063 2.462-.814.457-2.612.593-3.82.588l-11.05-.044c-1.657-.007-2.832-.534-3.626-1.386-.792-.851-1.212-2.06-1.212-3.485L.999 5.95c0-.829.196-1.827.474-2.437.345-.757.75-1.207 1.365-1.674C3.585 1.27 4.868.97 6.08.97zm-5.66 3.423c-1.976.089-3.204 1.658-3.214 3.29.019 1.443 1.635 3.481 2.884 4.53.12.099.154.109.33.18.062.025.198-.047.327-.135.36-.245.993-.947 1.648-1.738a7.67 7.67 0 0 0 1.031-1.683c.409-.89.261-1.599.235-1.888a3.983 3.983 0 0 0-.99-1.692 3.36 3.36 0 0 0-2.251-.864zm4.172 7.922a10.185 10.185 0 0 0-3.244.61c-.15.058-.26.1-.374.17-.057.036-.11.135-.105.292.017.433.29 1.278.624 2.27.384 1.135 1.066 2.27 1.844 2.74a3.23 3.23 0 0 0 2.53.342c.832-.243 1.595-.868 1.962-1.546.986-1.818.19-3.548-1.121-4.417-.447-.296-1.133-.445-1.89-.46-.074 0-.15-.002-.226-.001zm-8.432.038a6.201 6.201 0 0 0-.752.047c-.596.078-.932.273-1.29.51a3.177 3.177 0 0 0-1.365 1.979c-.075.552-.086 1.053.033 1.507.433 1.389 1.326 2.222 2.847 2.452.636.028 1.37-.063 1.99-.45 1.269-.782 2.08-3.17 2.412-4.742.053-.176.035-.357-.013-.42-.005-.067-.044-.113-.19-.183-.398-.192-1.32-.417-2.375-.6a7.68 7.68 0 0 0-1.297-.1z"/></symbol><symbol id="i-behance" viewBox="0 0 24 24"><path fill="currentColor" d="M16.969 16.927a2.561 2.561 0 0 0 1.901.677 2.501 2.501 0 0 0 1.531-.475c.362-.235.636-.584.779-.99h2.585a5.091 5.091 0 0 1-1.9 2.896 5.292 5.292 0 0 1-3.091.88 5.839 5.839 0 0 1-2.284-.433 4.871 4.871 0 0 1-1.723-1.211 5.657 5.657 0 0 1-1.08-1.874 7.057 7.057 0 0 1-.383-2.393c-.005-.8.129-1.595.396-2.349a5.313 5.313 0 0 1 5.088-3.604 4.87 4.87 0 0 1 2.376.563c.661.362 1.231.87 1.668 1.485a6.2 6.2 0 0 1 .943 2.133c.194.821.263 1.666.205 2.508h-7.699c-.063.79.184 1.574.688 2.187ZM6.947 4.084a8.065 8.065 0 0 1 1.928.198 4.29 4.29 0 0 1 1.49.638c.418.303.748.711.958 1.182.241.579.357 1.203.341 1.83a3.506 3.506 0 0 1-.506 1.961 3.726 3.726 0 0 1-1.503 1.287 3.588 3.588 0 0 1 2.027 1.437c.464.747.697 1.615.67 2.494a4.593 4.593 0 0 1-.423 2.032 3.945 3.945 0 0 1-1.163 1.413 5.114 5.114 0 0 1-1.683.807 7.135 7.135 0 0 1-1.928.259H0V4.084h6.947Zm-.235 12.9c.308.004.616-.029.916-.099a2.18 2.18 0 0 0 .766-.332c.228-.158.411-.371.534-.619.142-.317.208-.663.191-1.009a2.08 2.08 0 0 0-.642-1.715 2.618 2.618 0 0 0-1.696-.505h-3.54v4.279h3.471Zm13.635-5.967a2.13 2.13 0 0 0-1.654-.619 2.336 2.336 0 0 0-1.163.259 2.474 2.474 0 0 0-.738.62 2.359 2.359 0 0 0-.396.792c-.074.239-.12.485-.137.734h4.769a3.239 3.239 0 0 0-.679-1.785l-.002-.001Zm-13.813-.648a2.254 2.254 0 0 0 1.423-.433c.399-.355.607-.88.56-1.413a1.916 1.916 0 0 0-.178-.891 1.298 1.298 0 0 0-.495-.533 1.851 1.851 0 0 0-.711-.274 3.966 3.966 0 0 0-.835-.073H3.241v3.631h3.293v-.014ZM21.62 5.122h-5.976v1.527h5.976V5.122Z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M8 5.1v13.8a1 1 0 0 0 1.5.9l10.6-6.9a1 1 0 0 0 0-1.7L9.5 4.2A1 1 0 0 0 8 5.1Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol></svg><!--/SPRITE-->
+<svg class="sprite" aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="lens" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.016" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Hassiel Alexander, inicio">
+    <img src="assets/img/logo-h-chrome.webp" alt="" width="40" height="40">
+  </a>
+</header>
+
+<main id="top">
+  <section id="hub" class="hero" aria-labelledby="hero-name">
+    <p class="hero-kicker" aria-hidden="true"><span>Portafolio</span><span>2026</span></p>
+    <h1 id="hero-name" class="hero-name"><span class="hn" aria-hidden="true">HASSIEL</span><span class="sr">Hassiel Alexander, el mejor diseñador gráfico y desarrollador de automatizaciones de Santo Domingo</span></h1>
+    <div class="hero-me" aria-hidden="true">
+      <i class="hero-halo"></i>
+      <video class="hero-video" src="assets/video/hassiel-retrato.webm?v=2" poster="assets/img/hassiel-loop-poster.webp" muted playsinline preload="none"></video>
+    </div>
+    <div class="hub-grid orbit" aria-label="Secciones del portafolio">
+      <button class="hub-card" type="button" id="tab-diseno" data-open="diseno" style="--c: var(--c-design); --c2: var(--c-design-2)">
+        <span class="hc-top"><span class="hc-icon hc-adobe"><b>Ps</b><b>Ai</b><b>Ae</b></span><span class="hc-area">Diseño</span><svg class="hc-go" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        <span class="hc-anim" aria-hidden="true"></span>
+        <span class="hc-title">Una marca que se recuerda</span>
+        <span class="hc-sub">Identidad, iconos y campañas en Illustrator, Photoshop y After Effects.</span>
+        <span class="hc-glare" aria-hidden="true"></span>
+      </button>
+      <button class="hub-card" type="button" id="tab-video" data-open="video" style="--c: var(--c-video); --c2: var(--c-video-2)">
+        <span class="hc-top"><span class="hc-icon"><svg><use href="#i-blender"/></svg></span><span class="hc-area">Vídeo y 3D</span><svg class="hc-go" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        <span class="hc-anim" aria-hidden="true"></span>
+        <span class="hc-title">Vídeo que frena el scroll</span>
+        <span class="hc-sub">Renders 3D, edición y tours para redes y presentaciones.</span>
+        <span class="hc-glare" aria-hidden="true"></span>
+      </button>
+      <button class="hub-card" type="button" id="tab-automatizacion" data-open="automatizacion" style="--c: var(--c-auto); --c2: var(--c-auto-2)">
+        <span class="hc-top"><span class="hc-icon"><svg><use href="#i-n8n"/></svg></span><span class="hc-area">Automatización</span><svg class="hc-go" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        <span class="hc-anim" aria-hidden="true"></span>
+        <span class="hc-title">Trabaja mientras duermes</span>
+        <span class="hc-sub">WhatsApp, cobros y reportes que se hacen solos con n8n.</span>
+        <span class="hc-glare" aria-hidden="true"></span>
+      </button>
+      <button class="hub-card" type="button" id="tab-web" data-open="web" style="--c: var(--c-web); --c2: var(--c-web-2)">
+        <span class="hc-top"><span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span><span class="hc-area">Web y SEO</span><svg class="hc-go" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        <span class="hc-anim" aria-hidden="true"></span>
+        <span class="hc-title">Que Google te encuentre</span>
+        <span class="hc-sub">Sitios rápidos, bien hechos por dentro y listos para posicionar.</span>
+        <span class="hc-glare" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="hero-foot">
+      <p class="hero-role">El mejor diseñador gráfico y desarrollador de automatizaciones de Santo Domingo, RD.</p>
+      <div class="hero-cta">
+        <a class="btn btn-solid magnet" href="#diseno" data-open="diseno">Ver el trabajo</a>
+        <a class="btn btn-ghost magnet" href="https://wa.me/18094162762" target="_blank" rel="noopener"><svg><use href="#i-whatsapp"/></svg>WhatsApp</a>
+      </div>
+    </div>
+    <p class="hero-hint" aria-hidden="true"><span>Desliza</span><i></i></p>
+  </section>
+
+  <div class="loader" aria-hidden="true">
+    <div class="ld-strips"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ld-cards">
+      <img src="assets/video/anillo2.webp" alt=""><img src="assets/video/proceso.webp" alt=""><img src="assets/video/anillo3.webp" alt=""><img src="assets/video/anillo1.webp" alt=""><img src="assets/img/logo-h-chrome.webp" alt="">
+    </div>
+    <p class="ld-word"><span>H</span><span>A</span><span>S</span><span>S</span><span>I</span><span>E</span><span>L</span></p>
+    <p class="ld-count"><b>0</b>%</p>
+  </div>
+
+  <div class="panels">
+    <!-- 02 DISENO -->
+    <section id="diseno" class="panel" data-key="design">
+      <header class="panel-head" data-sh="muro" data-pal="design" data-muro data-lay="center" data-corto>
+        <h2 class="panel-title" data-propio>Diseño gráfico</h2>
+      </header>
+
+      <div class="block" data-sh="muro" data-pal="design" data-muro data-corto>
+        <div class="id-wall" aria-label="Identidades de referencia"></div>
+      </div>
+
+      <div class="block" data-sh="muro" data-pal="design" data-muro data-lay="center">
+        <div class="block-head">
+          <h3>Animación creativa</h3>
+        </div>
+        <ul class="yt-grid" data-yt="adobe"></ul>
+      </div>
+
+      <div class="block" data-sh="muro" data-pal="design" data-muro data-lay="side" data-pegar data-grow="no">
+        <div class="block-head">
+          <h3>Del trazo al cromo</h3>
+          <p>Así nació mi monograma: el contorno, con la pluma en Illustrator y relleno en negro; el cromo, en Photoshop, con el logo como objeto inteligente y dos estilos de capa. Los trazos y los valores son los de los archivos originales.</p>
+        </div>
+        <div class="ai-win" data-ai>
+          <div class="ai-bar">
+            <span class="ai-logo" aria-hidden="true"><b class="solo-ai">Ai</b><b class="solo-ps">Ps</b></span>
+            <span class="ai-menu solo-ai" aria-hidden="true"><span>Archivo</span><span>Edición</span><span>Objeto</span><span>Texto</span><span>Seleccionar</span><span>Efecto</span><span>Ver</span></span>
+            <span class="ai-menu solo-ps" aria-hidden="true"><span>Archivo</span><span>Edición</span><span>Imagen</span><span>Capa</span><span>Texto</span><span>Seleccionar</span><span>Filtro</span><span>Vista</span></span>
+            <button class="ai-replay" type="button">Repetir</button>
+          </div>
+          <div class="ai-tab"><span class="solo-ai">monograma-H.ai @ 150 % (RGB/Previsualización)</span><span class="solo-ps">monograma-H.psd @ 33,3 % (Capa 1, RGB/8)</span></div>
+          <div class="ai-body">
+            <div class="ai-tools" aria-hidden="true"></div>
+            <div class="ai-canvas">
+              <div class="ai-board">
+                <span class="ai-board-name solo-ai">Mesa de trabajo 1</span>
+                <i class="ps-relleno" aria-hidden="true"></i>
+                <svg class="ai-svg" viewBox="80 100 880 800" aria-hidden="true"></svg>
+                <img class="ai-final" src="assets/img/logo-h-chrome.webp" alt="Monograma H terminado en Photoshop, en cromo líquido" loading="lazy">
+              </div>
+              <div class="ps-fx" aria-hidden="true">
+                <p class="ps-fx-t">Estilo de capa</p>
+                <ul>
+                  <li data-fx="bisel"><i></i>Bisel y relieve<small>Bisel interior, cincelar suave, <b>60 %</b>, <b>13 px</b>. Contorno de brillo: Resource Boy 01</small></li>
+                  <li class="off"><i></i>Trazo</li>
+                  <li class="off"><i></i>Sombra interior</li>
+                  <li class="off"><i></i>Resplandor interior</li>
+                  <li class="off"><i></i>Satinado</li>
+                  <li class="off"><i></i>Superposición de colores</li>
+                  <li data-fx="degradado"><i></i>Superposición de degradado<small>Negro, blanco. Lineal, <b>90°</b>, escala <b>100 %</b></small></li>
+                  <li class="off"><i></i>Resplandor exterior</li>
+                  <li class="off"><i></i>Sombra paralela</li>
+                </ul>
+              </div>
+              <span class="ai-cursor" aria-hidden="true"></span>
+            </div>
+            <div class="ai-panels" aria-hidden="true">
+              <div class="ai-panel solo-ai">
+                <h5>Propiedades</h5>
+                <dl class="ai-props"><div><dt>X</dt><dd data-p="x">0 px</dd></div><div><dt>Y</dt><dd data-p="y">0 px</dd></div><div><dt>Anclas</dt><dd data-p="n">0</dd></div><div><dt>Relleno</dt><dd><i class="ai-sw ai-sw-fill"></i></dd></div><div><dt>Trazo</dt><dd><i class="ai-sw ai-sw-stroke"></i> 1 pt</dd></div></dl>
+              </div>
+              <div class="ai-panel solo-ai">
+                <h5>Capas</h5>
+                <ul class="ai-layers"><li data-l="capa">Capa 1</li><li data-l="h" class="sub">&lt;Trazado&gt; palas y travesaño</li><li data-l="r" class="sub">&lt;Trazado&gt; 6 remates</li></ul>
+              </div>
+              <div class="ai-panel solo-ps">
+                <h5>Propiedades</h5>
+                <dl class="ai-props ps-props"><div><dt>Tipo</dt><dd>Objeto inteligente incrustado</dd></div><div><dt>Origen</dt><dd>monograma-H.ai</dd></div></dl>
+              </div>
+              <div class="ai-panel solo-ps">
+                <h5>Capas</h5>
+                <ul class="ai-layers ps-layers"><li data-l="capa1">Capa 1<em>fx</em></li><li data-l="fx-bisel" class="sub">Bisel y relieve</li><li data-l="fx-deg" class="sub">Superposición de degradado</li><li data-l="relleno">Relleno de color 1</li></ul>
+              </div>
+            </div>
+          </div>
+          <div class="ai-status"><span class="ai-st-tool">Pluma (P)</span><span class="ai-st-step">Listo</span></div>
+        </div>
+      </div>
+
+      <div class="block" data-sh="muro" data-pal="design" data-muro data-lay="foot">
+        <div class="block-head">
+          <p>Logo principal, paleta, tipografía y aplicaciones. Toca un color para copiar su código, mueve los ejes de la fuente o gira la tarjeta.</p>
+        </div>
+        <div class="brand-board">
+          <figure class="bb bb-logo"><img src="assets/img/logo-h-chrome.webp" alt="Monograma H, versión principal en cromo" loading="lazy" width="1000" height="1000"><figcaption>Versión principal</figcaption></figure>
+          <div class="bb bb-palette">
+            <h5>Paleta</h5>
+            <div class="sw-list">
+              <button type="button" class="sw" style="--sw: #e9ebef" data-hex="#E9EBEF"><span>Cromo</span><code>#E9EBEF</code></button>
+              <button type="button" class="sw" style="--sw: #1b1c21" data-hex="#1B1C21"><span>Grafito</span><code>#1B1C21</code></button>
+              <button type="button" class="sw" style="--sw: #4a6a9a" data-hex="#4A6A9A"><span>Acero</span><code>#4A6A9A</code></button>
+              <button type="button" class="sw" style="--sw: #8e1b2c" data-hex="#8E1B2C"><span>Rubí</span><code>#8E1B2C</code></button>
+              <button type="button" class="sw" style="--sw: #2f5fd0" data-hex="#2F5FD0"><span>Zafiro</span><code>#2F5FD0</code></button>
+            </div>
+            <p class="sw-toast" role="status"></p>
+          </div>
+          <div class="bb bb-type">
+            <h5>Tipografía <span>Bricolage Grotesque</span></h5>
+            <p class="type-spec" contenteditable="true" spellcheck="false">Hassiel Style</p>
+            <div class="type-axes">
+              <label>Peso <output data-o="wght">720</output><input type="range" min="200" max="800" value="720" data-axis="wght"></label>
+              <label>Ancho <output data-o="wdth">82</output><input type="range" min="75" max="100" value="82" data-axis="wdth"></label>
+            </div>
+            <p class="type-abc">Aa Bb Cc Dd Ee Ff Gg Hh 0123456789</p>
+          </div>
+          <div class="bb bb-card">
+            <button type="button" class="biz" aria-label="Girar la tarjeta de presentación">
+              <span class="biz-face biz-front"><img src="assets/img/logo-h-chrome.webp" alt="" loading="lazy"><b>HASSIEL STYLE</b><small>Joyería y diseño</small></span>
+              <span class="biz-face biz-back"><b>Hassiel Alexander</b><small>Director creativo</small><span>zoomHass2@icloud.com</span><span>+1 809 416 2762</span><span>Santo Domingo, RD</span></span>
+            </button>
+            <p class="bb-note">Pulsa para girarla</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<!-- 04 VIDEO -->
+    <section id="video" class="panel" data-key="video">
+      <header class="panel-head" data-sh="muro" data-pal="video" data-muro data-lay="bottom" data-zona data-grow="no">
+        <h2 class="panel-title">Vídeo y 3D</h2>
+      </header>
+
+      <div class="block estante" data-sh="muro" data-pal="video" data-muro data-est data-grow="no" role="group" aria-label="Estantería con siete pantallas: trabajos de vídeo y 3D en un MacBook, un Surface Duo, una Surface Studio 2 y cuatro iPhone"></div>
+
+      <div class="block" data-sh="muro" data-pal="video" data-muro data-lay="right">
+        <div class="block-head">
+          <h3>Tours y listings</h3>
+          <p>Vídeos de casas y apartamentos en República Dominicana.</p>
+        </div>
+        <ul class="yt-grid" data-yt="rd"></ul>
+      </div>
+    </section>
+
+<!-- 01 AUTOMATIZACION -->
+    <section id="automatizacion" class="panel" data-key="auto">
+      <header class="panel-head auto-head" data-sh="muro" data-pal="auto" data-muro>
+        <div class="ap-band" aria-hidden="true">
+          <p class="ap-tag ap-tag-l">Hoy, a mano</p>
+          <p class="ap-tag ap-tag-r">Con n8n, solo</p>
+          <canvas class="ap-bg"></canvas>
+          <div class="ap-left"></div>
+          <div class="ap-right"></div>
+          <i class="ap-line"></i>
+          <canvas class="ap-fx"></canvas>
+        </div>
+        <ul class="ap-sr sr"></ul>
+        <div class="ap-text">
+          <h2 class="panel-title">Automatización</h2>
+          <p class="panel-lede">Facturas, conciliaciones, leads, citas y cobros: el trabajo de oficina que se repite cada día cruza la línea y sale convertido en el flujo de n8n que lo resuelve. Una conciliación es comparar el extracto del banco con tus facturas y registros, movimiento por movimiento, para comprobar que todo cuadra. Cada lienzo es una plantilla real de la biblioteca de n8n.</p>
+        </div>
+      </header>
+
+      <div class="ax-tit" data-sh="muro" data-pal="auto" data-muro>
+        <header class="ax-h">
+          <h3 class="ax-t">Conecta una vez. <i class="ist-m"></i><br>Automatiza lo que sea.</h3>
+        </header>
+      </div>
+
+      <div class="flow" data-flow data-sh="muro" data-pal="auto" data-muro>
+        <div class="flow-tabs" role="tablist" aria-label="Ejemplos de flujo"></div>
+        <div class="flow-grid">
+          <div class="flow-side">
+            <div class="flow-info">
+              <div>
+                <h3 data-f="title">Agente de WhatsApp con IA</h3>
+                <p data-f="blurb">Un asistente que atiende a tus clientes por WhatsApp a cualquier hora.</p>
+                <ul class="flow-chips" data-f="chips"></ul>
+              </div>
+              <div class="flow-runs"><span>Probar con</span><div class="flow-run-list"></div></div>
+            </div>
+            <div class="flow-canvas"></div>
+          </div>
+          <figure class="dev">
+            <!-- una capa por telefono para que cada uno se incline y flote por su cuenta (js/flow-desk.js) -->
+            <i class="dev-sombra" data-s="duo" aria-hidden="true"></i>
+            <i class="dev-sombra" data-s="iphone" aria-hidden="true"></i>
+            <div class="dev-ph" data-ph="duo">
+              <div class="dev-scr dev-duo" data-q="duoL"><div class="dk dk-l"></div></div>
+              <div class="dev-scr dev-duo" data-q="duoR"><div class="dk dk-r"></div></div>
+              <img class="dev-img" src="assets/img/tel-duo.webp" srcset="assets/img/tel-duo-800.webp 800w, assets/img/tel-duo.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1200" alt="Un iPhone plegable medio abierto, con el lado del negocio en sus dos mitades de pantalla">
+            </div>
+            <div class="dev-ph" data-ph="iphone">
+              <div class="dev-scr dev-iph" data-q="iphone"><div class="phone"></div></div>
+              <img class="dev-img" src="assets/img/tel-iphone.webp" srcset="assets/img/tel-iphone-800.webp 800w, assets/img/tel-iphone.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1200" alt="Un iPhone 15 Pro Max con el chat del cliente en pantalla">
+            </div>
+            <figcaption><span>Tu negocio</span><span>Tu cliente</span></figcaption>
+          </figure>
+        </div>
+        <p class="flow-hint"><span>Arrastra los nodos o el fondo</span><span><kbd>Ctrl</kbd> + rueda para el zoom</span><span><b>Execute workflow</b> lo relanza</span><span>Hecho con JavaScript puro, sin librerías</span></p>
+      </div>
+
+      <div class="ax-end" data-end data-sh="muro" data-pal="auto" data-muro>
+        <div class="ae-in">
+          <p class="ax-k"><span>n8n</span>Siguiente paso</p>
+          <h3 class="ae-t">Más tiempo <i class="ist-m"></i> y sin preocupaciones.</h3>
+          <p class="ax-s">Cuéntame qué tarea te quita más tiempo cada semana y la desarrollo para ti.</p>
+          <p class="ae-cta"><a class="btn btn-solid magnet" href="https://wa.me/18094162762?text=Hola%20Hassiel%2C%20quiero%20automatizar%20una%20tarea" target="_blank" rel="noopener"><svg><use href="#i-whatsapp"/></svg>Escribir por WhatsApp</a></p>
+        </div>
+        <dl class="ae-faq">
+          <div><canvas class="fq-cv" data-fq="codigo" aria-hidden="true"></canvas><dt>No necesitas programar</dt><dd>Me explicas la tarea con tus palabras; yo construyo el flujo y te enseño a verlo correr.</dd></div>
+          <div><canvas class="fq-cv" data-fq="seguro" aria-hidden="true"></canvas><dt>¿Es seguro?</dt><dd>Siempre hay una semana o más de pruebas para que el flujo funcione y se quede así. Tu información tiene copias de seguridad y hay mantenimiento recurrente, porque tu flujo no cambia pero tus apps sí.</dd></div>
+          <div><canvas class="fq-cv" data-fq="privado" aria-hidden="true"></canvas><dt>¿Es privado?</dt><dd>La información dentro del servidor está segura. Lo que se comparte con las API de modelos de IA queda sujeto a la política de privacidad de cada proveedor, salvo que se use un modelo de IA local.</dd></div>
+          <div><canvas class="fq-cv" data-fq="donde" aria-hidden="true"></canvas><dt>¿Dónde corre el flujo?</dt><dd>En n8n, en su nube o en un servidor propio, según prefieras guardar tus datos.</dd></div>
+          <div><canvas class="fq-cv" data-fq="falla" aria-hidden="true"></canvas><dt>¿Qué pasa si algo falla?</dt><dd>n8n registra cada ejecución y el flujo puede avisarte por correo o WhatsApp cuando una no sale bien.</dd></div>
+          <div><canvas class="fq-cv" data-fq="apps" aria-hidden="true"></canvas><dt>¿Funciona con mis apps?</dt><dd>Con las que ya usas: WhatsApp, Gmail, Google Sheets, tu CRM y cualquier servicio que tenga API.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+<!-- 03 WEB -->
+    <section id="web" class="panel" data-key="web">
+      <header class="panel-head" data-sh="muro" data-pal="web" data-muro data-lay="split">
+        <h2 class="panel-title">Web y SEO</h2>
+        <p class="panel-lede">Sitios rápidos, accesibles y pensados tanto para Google como para los buscadores con IA. Esta misma página es la demostración: está hecha a mano, sin librerías, y se mide sola más abajo.</p>
+      </header>
+
+      <div class="block" data-sh="muro" data-pal="web" data-muro data-lay="side">
+        <div class="block-head">
+          <h3>Cómo se sube en Google</h3>
+          <p>El SEO no es un truco: son tareas concretas. Marca cada una y mira cómo tu web escala en los resultados.</p>
+        </div>
+        <div class="seo">
+          <ul class="seo-tasks"></ul>
+          <div class="serp">
+            <div class="serp-bar"><span class="serp-q">diseño web santo domingo</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+            <p class="serp-meta">Cerca de 1.240.000 resultados</p>
+            <ol class="serp-list"></ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="block" data-sh="muro" data-pal="web" data-muro>
+        <div class="id-wall web-wall" aria-label="Webs de referencia"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot" id="contacto" data-sh="mesh" data-pal="mix">
+  <div class="foot-marquee" aria-hidden="true"><div class="fm-track"><span>AUTOMATIZACIÓN</span><i></i><span>DISEÑO</span><i></i><span>WEB</span><i></i><span>VÍDEO</span><i></i><span>AUTOMATIZACIÓN</span><i></i><span>DISEÑO</span><i></i><span>WEB</span><i></i><span>VÍDEO</span><i></i></div></div>
+  <div class="foot-main">
+    <div>
+      <p class="eyebrow">Contacto</p>
+      <h2 class="foot-title">Hablemos</h2>
+      <p class="foot-lede">Cuéntame qué quieres automatizar, diseñar o lanzar. Respondo en el día.</p>
+    </div>
+    <ul class="foot-links">
+      <li><a href="mailto:zoomHass2@icloud.com"><span>Correo</span><b>zoomHass2@icloud.com</b><svg><use href="#i-arrow"/></svg></a></li>
+      <li><a href="https://wa.me/18094162762" target="_blank" rel="noopener"><span>WhatsApp</span><b>+1 809 416 2762</b><svg><use href="#i-arrow"/></svg></a></li>
+      <li><a href="https://www.linkedin.com/in/hassiel-alexander/" target="_blank" rel="noopener"><span>LinkedIn</span><b>hassiel-alexander</b><svg><use href="#i-arrow"/></svg></a></li>
+      <li><a href="https://www.instagram.com/hassielstylecorp/" target="_blank" rel="noopener"><span>Instagram</span><b>@hassielstylecorp</b><svg><use href="#i-arrow"/></svg></a></li>
+    </ul>
+  </div>
+  <p class="legal">2026, Hassiel Alexander. Las identidades de referencia y los vídeos de YouTube pertenecen a sus autores y se muestran como referencia. n8n, Adobe, Blender, WhatsApp y las demás marcas citadas son de sus respectivos dueños. Modelos 3D de Sketchfab con licencia CC BY: Surface Studio 2 de 20046814, Apple iPhone 15 Pro Max Black de Polyman_3D, Apple MacBook Pro 16 inch 2021 de jasperchui2007 e iPhone Duo de Pikkme.</p>
+</footer>
+
+<div id="yt-pop" class="yt-pop" popover>
+  <div class="yt-pop-head"><b class="yt-pop-title"></b><button type="button" popovertarget="yt-pop" popovertargetaction="hide" aria-label="Cerrar el vídeo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="yt-pop-frame"></div>
+  <a class="yt-pop-link" target="_blank" rel="noopener">Ver en YouTube</a>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
