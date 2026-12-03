@@ -105,14 +105,19 @@ function reproductor(el, reduce) {
   let visible = false, quiere = !reduce.matches, arrastrando = false, ultimoClip = -1, tVista = -1;
 
   const clipEn = t => { let i = C.length - 1; while (i > 0 && C[i] > t) i--; return i; };
+  // anchos de la pista y de la minilinea, medidos solo al cambiar de tamano: leerlos en cada imagen,
+  // tras escribir el cabezal, forzaba un recalculo de la pagina por fotograma
+  let anchoP = pista.clientWidth, anchoM = mini.parentNode.clientWidth;
+  const ro4 = new ResizeObserver(() => { anchoP = pista.clientWidth; anchoM = mini.parentNode.clientWidth; tVista = -1; });
+  ro4.observe(pista); ro4.observe(mini.parentNode);
   const pintar = t => {
     if (Math.abs(t - tVista) < 0.5 / FPS) return;
     tVista = t;
     const k = Math.min(1, t / D);
     const txt = tc(t);
     for (const n of tcs) n.textContent = txt;
-    cab.style.transform = `translateX(${(k * pista.clientWidth).toFixed(1)}px)`;
-    mini.style.transform = `translateX(${(k * mini.parentNode.clientWidth).toFixed(1)}px)`;
+    cab.style.transform = `translateX(${(k * anchoP).toFixed(1)}px)`;
+    mini.style.transform = `translateX(${(k * anchoM).toFixed(1)}px)`;
     arr.setAttribute('aria-valuenow', t.toFixed(1));
     const i = clipEn(t);
     if (i !== ultimoClip) {

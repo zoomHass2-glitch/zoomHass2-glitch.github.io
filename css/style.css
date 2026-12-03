@@ -4,8 +4,9 @@
 
 @property --hue-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --pct { syntax: '<integer>'; inherits: false; initial-value: 0; }
-@property --rx { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-@property --ry { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+/* sin herencia: cambian en cada fotograma y solo las usa la propia tarjeta (heredarlas recalculaba todo su contenido) */
+@property --rx { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --ry { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 :root {
   --bg: #0a0a0f;
@@ -2045,6 +2046,8 @@ html.deck .fondo-tramo { display: block; position: fixed; inset: 0; z-index: -2;
 html.deck .fondo-vista { position: absolute; inset: 0; overflow: hidden; }
 /* muro (seccion 02): va dentro de la tira con el alto de su tramo y se desplaza con el contenido, por encima de las capas fijas */
 html.deck .fondo-tramo.fondo-muro { position: absolute; inset: auto 0; z-index: -1; }
+/* muro grabado: video alto, arriba del tramo, estirado al ancho (el alto lo pone fondos.js) */
+html.deck .fondo-muro .fondo-vista > video { object-fit: fill; }
 html.deck .fondo-vista > :is(canvas, video) { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 html.deck .fondo-vista > :is(canvas, video).on { opacity: var(--o, 0.9); }
 html.deck .fondo-vista > .scr-ov { position: absolute; inset: 0; z-index: auto; }
@@ -2252,6 +2255,7 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
 .est-lienzo { position: absolute; left: 0; top: 0; width: 1800px; height: 1600px; transform-origin: 0 0; }
 .est-v { position: absolute; left: 0; top: 0; transform-origin: 0 0; object-fit: cover; background: #05070d; display: block; }
 .est-img { position: absolute; inset: 0; width: 1800px; height: 1600px; pointer-events: none; }
+.est-todo { position: absolute; inset: 0; width: 1800px; height: 1600px; display: block; object-fit: fill; background: #05070d; }
 /* en vertical estrecho las baldas ya ocupan todo el ancho: el bloque toma la proporcion del render (9:8)
    y no deja una franja vacia encima y debajo */
 @media (max-width: 760px) and (orientation: portrait) { html.deck .tira .scr[data-est] { height: auto; min-height: 0; aspect-ratio: 9 / 8; } }

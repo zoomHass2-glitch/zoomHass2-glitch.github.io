@@ -79,7 +79,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
   const st = cards.map((c, i) => {
     // capa del cometa del borde y tapa que deja ver solo un filo de 2 px
     c.insertAdjacentHTML('afterbegin', '<span class="hc-beam" aria-hidden="true"></span><span class="hc-cover" aria-hidden="true"></span><span class="hc-beam hc-halo" aria-hidden="true"></span><span class="hc-flash" aria-hidden="true"></span>');
-    return { c, g: c.querySelector('.hc-glare'), rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null };
+    return { c, g: c.querySelector('.hc-glare'), prof: [...c.querySelectorAll('.hc-icon, .hc-anim')], rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null };
   });
   if (fino) for (const s of st) {
     s.c.addEventListener('pointermove', e => {
@@ -110,6 +110,8 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
     return 1 - k * k * (3 - 2 * k);
   };
   const step = now => {
+    // en pantallas tactiles no hay cursor que seguir: 30 imagenes por segundo bastan para el vaiven
+    if (!fino && now - last < 32) { raf = requestAnimationFrame(step); return; }
     let dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const t = now / 1000;
@@ -161,9 +163,12 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
       const c = s.c;
       c.style.setProperty('--rx', `${s.rx.toFixed(2)}deg`);
       c.style.setProperty('--ry', `${s.ry.toFixed(2)}deg`);
-      // profundidad: el contenido se adelanta hacia donde se inclina la tarjeta
-      c.style.setProperty('--dx', `${(s.ry * 0.45).toFixed(2)}px`);
-      c.style.setProperty('--dy', `${(-s.rx * 0.45).toFixed(2)}px`);
+      // profundidad: el contenido se adelanta hacia donde se inclina la tarjeta. Se escribe en el icono y
+      // el dibujo, no como variable heredada en la tarjeta (eso recalculaba todo su contenido por imagen)
+      const pr = `${(s.ry * 0.45).toFixed(1)}px ${(-s.rx * 0.45).toFixed(1)}px`;
+      if (pr !== s.pr) { s.pr = pr; for (const e of s.prof) e.style.translate = pr; }
+      // sin cursor el brillo queda quieto: moverlo repintaba la tarjeta en cada imagen
+      if (!fino) continue;
       // brillo: en el cursor, o del lado que la inclinacion levanta hacia la luz
       if (!s.cur) { px = 0.5 + (s.ry / MAX) * 0.9; py = 0.5 - (s.rx / MAX) * 0.9; }
       // tamano cacheado (ResizeObserver): leer offsetWidth tras escribir estilos forzaba un recalculo por fotograma

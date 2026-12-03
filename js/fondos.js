@@ -312,7 +312,8 @@ function tramos({ tira, reduce }) {
     // grabado: un video en bucle de 20 s (horizontal y vertical) que el navegador solo decodifica
     const muro = s.hasAttribute('data-muro');
     if (muro) capa.classList.add('fondo-muro');
-    const rec = !VIVO && !muro && FONDOS_VIDEO[`${tr.k}|${n}`];
+    // el muro tambien va grabado: un video alto (rec.s pantallas) que se desplaza con el contenido
+    const rec = !VIVO && FONDOS_VIDEO[`${tr.k}|${n}`];
     let cv, vid = null;
     if (rec) {
       cv = vid = vista.appendChild(document.createElement('video'));
@@ -396,6 +397,13 @@ function tramos({ tira, reduce }) {
   };
   // el muro mide lo que el tramo: mismas columnas que una pantalla y tantas filas como pantallas tenga
   const medirMuro = it => {
+    if (it.vid) {
+      // el video cubre rec.s pantallas: cada pantalla del dibujo mide lo que la ventana
+      it.vid.style.height = `${Math.max(it.rec.s, (it.b - it.a) / H) * H}px`;
+      it.capa.style.top = `${it.a}px`;
+      it.capa.style.height = `${it.b - it.a}px`;
+      return;
+    }
     const filas = Math.max(rows, Math.round((rows * (it.b - it.a)) / H));
     if (it.filas !== filas) {
       it.filas = filas;
@@ -429,6 +437,7 @@ function tramos({ tira, reduce }) {
       if (!it.muro) continue;
       if (it.a <= st && it.b >= st + H) tapada = true;
       poner(it, it.a < st + H && it.b > st ? 1 : 0);
+      if (it.vid) gestionar(it);
     }
     // de arriba (la ultima del DOM, que se pinta encima) hacia abajo: lo que queda bajo una capa opaca se oculta
     for (let k = items.length - 1; k >= 0; k--) {
@@ -546,16 +555,17 @@ function tramos({ tira, reduce }) {
   // grabacion: lista de tramos y un pintor que devuelve el fotograma t (segundos) en RGBA, en base64
   if (/[?&]grabar/.test(location.search)) {
     window.__fondos = {
-      lista: items.filter(it => !it.muro).map(it => ({ clave: `${it.tr.k}|${it.n}`, n: it.n, sh: it.tr.scrs[0].dataset.sh, pal: it.tr.scrs[0].dataset.pal || 'auto' })),
-      cuadro(n, t, c, r) {
+      lista: items.map(it => ({ clave: `${it.tr.k}|${it.n}`, n: it.n, sh: it.tr.scrs[0].dataset.sh, pal: it.tr.scrs[0].dataset.pal || 'auto', muro: it.muro })),
+      // c x r es una pantalla; S pantallas de alto para el muro (y sigue en unidades de pantalla)
+      cuadro(n, t, c, r, S = 1) {
         const it = items.find(x => x.n === n);
-        const d = new Uint8ClampedArray(c * r * 4), L = it.lut, a = c / r, f = it.fam, gain = it.gain, tt = t + it.seed;
+        const R = r * S, d = new Uint8ClampedArray(c * R * 4), L = it.lut, a = c / r, f = it.fam, gain = it.gain, tt = t + it.seed;
         let o = 0;
         if (f.grid) {
           const b = new Float32Array(c * r);
           f.grid(c, r, tt, a, b);
           for (let q = 0; q < b.length; q++, o += 4) { const v = b[q] * gain; const k = (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255) | 0) * 3; d[o] = L[k]; d[o + 1] = L[k + 1]; d[o + 2] = L[k + 2]; d[o + 3] = 255; }
-        } else for (let j = 0; j < r; j++) {
+        } else for (let j = 0; j < R; j++) {
           const y = j / (r - 1);
           for (let i = 0; i < c; i++, o += 4) { const v = f((i / (c - 1)) * a, y, tt, a) * gain; const k = (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255) | 0) * 3; d[o] = L[k]; d[o + 1] = L[k + 1]; d[o + 2] = L[k + 2]; d[o + 3] = 255; }
         }

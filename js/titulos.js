@@ -115,8 +115,14 @@ export function tituloDiseno(h2) {
   let acc = '#ff2ea6', acc2 = '#ffd60a';
   // caja del texto en coordenadas del lienzo (px CSS sin zoom): de la primera a la ultima letra y de la
   // linea de mayusculas a la base
-  let B = null, FL = null, firma = '';
+  let B = null, FL = null, firma = '', sucio = true;
+  // se mide solo cuando cambia el tamano o el zoom: leer la caja en cada fotograma, justo despues de
+  // escribir estilos, forzaba un recalculo de toda la pagina por imagen
+  new ResizeObserver(() => (sucio = true)).observe(wrap);
+  addEventListener('resize', () => (sucio = true));
   const medirTexto = () => {
+    if (!sucio && B) return;
+    sucio = false;
     const z = wrap.currentCSSZoom || 1, r = wrap.getBoundingClientRect();
     const f = `${Math.round(r.width)}x${Math.round(r.height)}@${z}`;
     if (f === firma && B) return;

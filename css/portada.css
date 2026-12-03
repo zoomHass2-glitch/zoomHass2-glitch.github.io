@@ -456,7 +456,7 @@ html.entrada-hecha .hero-halo { animation: halo 7s ease-in-out infinite alternat
 }
 .hc-beam:not(.hc-halo) { opacity: calc(0.75 + var(--hit, 0) * 0.25); }
 /* profundidad: icono y dibujo se adelantan hacia donde se inclina la tarjeta */
-.orbit .hc-icon, .orbit .hc-anim { translate: var(--dx, 0px) var(--dy, 0px); }
+/* (main.js escribe translate en cada uno) */
 @media (max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
   .hc-cover { border-radius: 13.5px; }
 }
