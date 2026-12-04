@@ -3,11 +3,12 @@ import { raizScroll, encolar, esperaMedia } from './cerca.js';
    Port a JS puro del componente ArcGallery: una tira sin fin de piezas que se hincha en el centro cuando se
    mueve y se aplana al parar. Aqui no lleva textos ni enlaces (las identidades van sin credito en pantalla):
    cada panel es solo la imagen con las esquinas redondeadas.
-   Se mueve con el scroll de la pagina al pasar por la pantalla, arrastrando con el raton (con inercia) y con
-   el desplazamiento horizontal del trackpad. El scroll vertical nunca se bloquea.
+   Avanza sola despacio (tambien con el raton encima) y ademas se mueve con el scroll de la pagina al pasar
+   por la pantalla, arrastrando con el raton (con inercia) y con el desplazamiento horizontal del trackpad. El scroll vertical nunca se bloquea.
    Devuelve false si no aplica (movil, sin WebGL2, movimiento reducido): entonces se usa el muro de siempre. */
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const DERIVA = 0.11;        // paneles por segundo que avanza la tira sola
 
 const VERT = `#version 300 es
 in vec2 aPos;
@@ -175,7 +176,8 @@ export function arcoGaleria(wall, items) {
     const dt = Math.min(0.05, (now - then) / 1000);
     then = now;
     if (!drag.down) {
-      drag.off += drag.vel * dt;
+      // deriva propia: la tira avanza sola aunque el raton este encima; arrastre y scroll se suman
+      drag.off += (drag.vel + DERIVA) * dt;
       drag.vel *= Math.exp(-dt * 2.2);
     }
     const goal = drag.off;
@@ -224,8 +226,8 @@ export function arcoGaleria(wall, items) {
       gl.uniform2f(U.center, x, 0);
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
     }
-    const moving = since < 2 || Math.abs(goal - pos.x) > 1e-4 || Math.abs(pos.v) > 1e-3 || bend.x > 1e-3 || Math.abs(bend.v) > 1e-3 || drag.down || Math.abs(drag.vel) > 1e-3;
-    if (visible && moving) raf = requestAnimationFrame(frame);
+    // con la deriva siempre hay movimiento: el bucle corre mientras la galeria se ve
+    if (visible) raf = requestAnimationFrame(frame);
     else running = false;
   };
   const wake = () => {
