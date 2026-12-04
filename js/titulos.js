@@ -12,7 +12,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const out = t => 1 - (1 - t) ** 3;
 const fase = (t, a, b) => ease(clamp((t - a) / (b - a)));
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './quieto.js';
 
 function color(el, prop, fb) {
   const v = getComputedStyle(el).getPropertyValue(prop).trim();

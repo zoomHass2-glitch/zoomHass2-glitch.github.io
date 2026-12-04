@@ -27,7 +27,7 @@ function portadaYa({ reduce }) {
   const ua = navigator.userAgent;
   const safari = /safari/i.test(ua) && !/chrome|chromium|android|crios|fxios|edg/i.test(ua);
   if (video) video.loop = false;
-  if (video && (reduce.matches || safari || video.dataset.lento || !video.canPlayType('video/webm; codecs="vp9"'))) {
+  if (video && (matchMedia('(prefers-reduced-motion: reduce)').matches || safari || video.dataset.lento || !video.canPlayType('video/webm; codecs="vp9"'))) {
     const img = new Image();
     img.src = video.getAttribute('poster');
     img.alt = '';

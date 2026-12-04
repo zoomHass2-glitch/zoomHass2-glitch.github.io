@@ -10,7 +10,7 @@ import { cinta } from './auto-cinta.js';
 import { extra } from './auto-extra.js';
 
 const TAB_ICON = { whatsapp: 'whatsapp', leads: 'hubspot', contenido: 'facebook', facturas: 'gmail' };
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './quieto.js';
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const colorOf = k => (ICONS[k] && ICONS[k].color) || 'oklch(0.9821 0 0)';
 

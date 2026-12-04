@@ -9,7 +9,7 @@ import { CASOS } from './auto-cinta.js';
 import { usar, demoVideo } from './demo-video.js';
 import { faqAnim } from './faq-anim.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './quieto.js';
 const colorOf = k => (ICONS[k] && ICONS[k].color) || 'oklch(0.9821 0 0)';
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // visible: su pantalla esta en el visor (las aparcadas del deck quedan fuera)

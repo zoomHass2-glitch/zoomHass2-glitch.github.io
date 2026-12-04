@@ -43,7 +43,7 @@ const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const ctrlOffset = d => (d >= 0 ? 0.5 * d : 0.25 * 25 * Math.sqrt(-d));
 export const fmtMs = ms => (ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)}s`);
 const fmtN = n => n.toLocaleString('en-US');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce as reduceMotion } from './quieto.js';
 
 export function iconMarkup(key) {
   const i = ICONS[key];

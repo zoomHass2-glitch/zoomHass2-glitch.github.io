@@ -7,7 +7,7 @@ import { YT } from './data.js';
 import { fillYT } from './yt.js';
 import { alAcercarse, esperaMedia } from './cerca.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { soloMov as reduce } from './quieto.js';
 const FPS = 30;
 const CLIPS = [
   { src: 'closeup_solido', name: 'Modelo', in: 1, len: 5 },

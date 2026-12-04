@@ -13,7 +13,10 @@ import { perezosas } from './cerca.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce, ligero } from './quieto.js';
+// Sin grafica (WebGL por software: el navegador tambien pinta por software) la web pasa a modo ligero en
+// cuanto se sabe, antes de que nada se mueva: los adornos se quedan quietos y lo pesado no se repinta
+window.__glSoftP?.then(soft => { if (soft) ligero(); });
 
 /* ---------- Secciones: cada una se inicia la primera vez que se visita ---------- */
 const panels = Object.fromEntries($$('.panel').map(p => [p.id, p]));
@@ -88,10 +91,32 @@ menuLateral();
     if (now < fin) return requestAnimationFrame(medir);
     if (document.hidden || t.length < 5) return;
     t.sort((a, b) => a - b);
-    if (t[t.length >> 1] > 50) { html.classList.add('ligero'); dispatchEvent(new Event('ligero')); }
+    // por debajo de ~30 fps de mediana (antes 20): un equipo lento ya da tirones a esa velocidad
+    if (t[t.length >> 1] > 34) ligero();
   };
   requestAnimationFrame(medir);
 }, 1000));
+// Y mientras se usa: si en 4 s seguidos con la pagina moviendose mas de un tercio de los fotogramas pasan
+// de 60 ms (tirones visibles al bajar), tambien pasa a modo ligero
+(window.__carga || Promise.resolve()).then(() => {
+  let prev = 0, n = 0, malos = 0, inicio = 0;
+  const vigila = now => {
+    if (document.documentElement.classList.contains('ligero')) return;
+    requestAnimationFrame(vigila);
+    if (document.hidden) { prev = 0; return; }
+    if (prev) {
+      const dt = now - prev;
+      if (dt < 1000) { n++; if (dt > 60) malos++; }
+      if (!inicio) inicio = now;
+      if (now - inicio > 4000) {
+        if (n > 20 && malos / n > 0.33) ligero();
+        n = malos = 0; inicio = now;
+      }
+    }
+    prev = now;
+  };
+  setTimeout(() => requestAnimationFrame(vigila), 5000);
+});
 // robot de la portada: despues de la intro y con el navegador libre, para no frenar la entrada
 (window.__carga || Promise.resolve()).then(() => setTimeout(() => {
   const ir = () => import('./arco.js').then(m => m.robotSpline(document.querySelector('#hub')));

@@ -7,7 +7,7 @@ import { DEMOS } from './demos-videos.js';
 import { alAcercarse, raizScroll, esperaMedia } from './cerca.js';
 
 export const VIVO = /[?&](vivo|grabar)/.test(location.search);
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { soloMov as reduce } from './quieto.js';
 
 // VP9 con canal alfa: Chrome, Edge y Firefox lo pintan con transparencia; Safari no
 let alfa = null;

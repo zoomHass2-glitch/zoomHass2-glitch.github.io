@@ -102,7 +102,9 @@ export function deck({ bg, reduce, ensure }) {
   // Cada encaje cuesta hasta 17 maquetas de la tira entera (unos 66 ms cada una en este portatil): se
   // recuerda para que ventana se encajo cada pantalla y no se repite salvo que cambie la ventana o el
   // contenido (forzar, desde el ResizeObserver)
-  const fit = (s, forzar = false) => {
+  // por pasos (generador): cada paso es una prueba de zoom, es decir, una maqueta. fit() los hace seguidos;
+  // el encaje previo en tiempo muerto los reparte y cede el hilo entre uno y otro (js: siguiente)
+  function* fitPasos(s, forzar = false) {
     const w = s.querySelector(':scope > .scr-in');
     if (!w) return;
     // se parte de la escala de la web (--k: mayor que 1 en ventanas grandes o con el zoom del navegador
@@ -124,7 +126,7 @@ export function deck({ bg, reduce, ensure }) {
     // data-corto: mide lo que su contenido; se encaja como una pantalla entera
     else if (s.hasAttribute('data-corto')) s.style.height = innerHeight + 'px';
     if (!s.classList.contains('is-near')) s.style.contentVisibility = 'visible';
-    try { encaja(s, w, K); } finally {
+    try { yield* encaja(s, w, K); } finally {
       s.style.contain = '';
       s.style.height = '';
       // lejos, la pantalla reserva este alto (el que recuerda el navegador puede ser de una maqueta anterior
@@ -134,8 +136,9 @@ export function deck({ bg, reduce, ensure }) {
       s.style.containIntrinsicBlockSize = Math.max(0, s.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth)) + 'px';
       s.style.contentVisibility = '';
     }
-  };
-  const encaja = (s, w, K) => {
+  }
+  const fit = (s, forzar = false) => { const g = fitPasos(s, forzar); while (!g.next().done); };
+  function* encaja(s, w, K) {
     s.style.paddingInline = '';
     s.classList.remove('is-alta');
     w.style.zoom = K === 1 ? '' : K.toFixed(4);
@@ -152,6 +155,7 @@ export function deck({ bg, reduce, ensure }) {
         z = Math.max(min, z * (avail / h) * 0.995);
         w.style.zoom = z.toFixed(3);
         if (z === min) break;
+        yield;
       }
       // al encoger puede cambiar la maqueta (una rejilla que gana columnas) y sobrar mucho alto:
       // se busca el mayor zoom entre el hallado y K que siga cabiendo
@@ -162,6 +166,7 @@ export function deck({ bg, reduce, ensure }) {
           const mid = (lo + hi) / 2;
           w.style.zoom = mid.toFixed(3);
           if (cabe()) lo = mid; else hi = mid;
+          yield;
         }
         w.style.zoom = lo.toFixed(3);
       }
@@ -187,6 +192,7 @@ export function deck({ bg, reduce, ensure }) {
     for (let k = 0; k < 4; k++) {
       const mid = (lo + hi) / 2;
       if (ok(mid)) lo = mid; else hi = mid;
+      yield;
     }
     if (lo < K * 1.03 || !ok(lo)) {
       s.style.paddingInline = '';
@@ -597,8 +603,18 @@ export function deck({ bg, reduce, ensure }) {
       const falta = screens.filter(s => s !== hero && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
         .sort((a, b) => Math.abs(screens.indexOf(a) - cur) - Math.abs(screens.indexOf(b) - cur));
       if (!falta.length) return;
-      fit(falta[0]);
-      programar();
+      // a pasos de menos de 8 ms cediendo el hilo: una pantalla entera de una vez bloqueaba hasta 0,4 s y,
+      // si coincidia con el primer gesto de desplazar, daba un tiron. Si se empieza a desplazar a mitad, se
+      // termina de golpe: la pantalla no puede quedarse a medio encajar
+      const g = fitPasos(falta[0]);
+      pendiente = 1;
+      const paso = () => {
+        const t = performance.now(), prisa = t - ultimoScroll < 600;
+        let r;
+        do r = g.next(); while (!r.done && (prisa || performance.now() - t < 8));
+        if (r.done) { pendiente = 0; programar(); } else setTimeout(paso, 0);
+      };
+      paso();
     };
     const programar = () => { if (!pendiente) pendiente = ocioso(siguiente, { timeout: 3000 }); };
     // empieza cuando termina la entrada de la portada (el cargador se va y las tarjetas vuelan unos 5 s):

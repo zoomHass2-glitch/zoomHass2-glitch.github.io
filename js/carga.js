@@ -4,8 +4,8 @@
 // - El orbe se dibuja en un hilo aparte (OffscreenCanvas en un Worker): el trabajo del hilo principal ya no
 //   lo congela. Sin Worker, con movimiento reducido o en modo ligero, va un disco en CSS.
 // - Cualquier modulo registra lo que la carga debe esperar con window.__cargaTarea(promesa, extra).
-//   Las tareas normales se esperan hasta el tope (7,5 s desde que se abrio la pagina); las extra, hasta 4,5 s.
-// - Dura al menos 1,4 s. Al terminar, el orbe se recoge y vuela al logo; window.__carga se resuelve y la
+//   Las tareas normales se esperan hasta el tope (4,5 s desde que se abrio la pagina); las extra, hasta 2,5 s.
+// - Dura al menos 0,9 s. Al terminar, el orbe se recoge y vuela al logo; window.__carga se resuelve y la
 //   portada arranca su entrada.
 // Es un script clasico, sin modulo, para que corra antes que main.js.
 (function () {
@@ -100,8 +100,8 @@
 
   // ---------- Espera ----------
   // EXTRA y MAX cuentan desde que se abrio la pagina (performance.now), no desde este script: con red lenta
-  // el script llega tarde y la espera total se alargaba a 12 s. MIN si cuenta desde aqui: el orbe se ve 1,4 s
-  var MIN = 1400, EXTRA = 4500, MAX = 7500;
+  // el script llega tarde y la espera total se alargaba a 12 s. MIN si cuenta desde aqui: el orbe se ve 0,9 s
+  var MIN = 900, EXTRA = 2500, MAX = 4500;
   var cargada = new Promise(function (r) { document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }); });
   cargada.then(function () { cargadaYa = true; progreso(); });
   // las hojas de fuentes ya no retienen el pintado: se espera a que esten puestas (load) y a la del nombre

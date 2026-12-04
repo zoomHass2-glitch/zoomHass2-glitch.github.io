@@ -9,7 +9,7 @@ import { arcoGaleria } from './arco.js';
 import { alAcercarse, esperaMedia } from './cerca.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce, soloMov } from './quieto.js';
 const STOP = Symbol('stop');
 const svgEl = (tag, attrs = {}, parent) => {
   const e = document.createElementNS(NS, tag);
@@ -506,7 +506,7 @@ function process(root) {
     steps.forEach(li => li.classList.toggle('on', +li.dataset.s === cur));
   };
   let dragging = false, visible = false;
-  const play = () => visible && !dragging && !reduce.matches && video.play().catch(() => {});
+  const play = () => visible && !dragging && !soloMov.matches && video.play().catch(() => {});
   video.addEventListener('timeupdate', () => {
     if (dragging) return;
     if (video.currentTime >= PROC[3][1]) video.currentTime = PROC[0][0];

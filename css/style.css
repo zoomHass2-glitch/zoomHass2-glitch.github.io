@@ -2117,12 +2117,13 @@ html.deck .id-wall { height: min(calc(74svh / var(--k, 1)), 660px); }
 
 /* ---------- Titulos animados de las secciones 02 y 04 (js/titulos.js) ---------- */
 .tt-wrap { position: relative; display: block; }
-.tt-wrap > .panel-title { margin: 0; transform-origin: 0 50%; }
+/* capa propia: la animacion estira el titulo con scaleX; sin ella se volvia a rasterizar entero en cada fotograma */
+.tt-wrap > .panel-title { margin: 0; transform-origin: 0 50%; will-change: transform; }
 /* holgura a los lados: la tinta de la ultima letra sobresale de su avance (letter-spacing negativo) y el degradado la cortaba */
 .tt-wrap:not(.tt-video) > .panel-title { padding-inline: 0.08em; margin-inline: -0.08em; }
 .tt-cv { max-width: none; position: absolute; left: calc(var(--m) * -1); top: calc(var(--m) * -1); width: calc(100% + var(--m) * 2); height: calc(100% + var(--m) * 2); pointer-events: none; z-index: 2; }
 /* la copia rellena ocupa la misma caja que el h2 (que lleva -0,08em de margen a cada lado) y parte las lineas igual */
-.tt-fill { position: absolute; left: 0; right: 0; top: 0; width: auto; text-wrap: balance; visibility: hidden; pointer-events: none; }
+.tt-fill { will-change: transform; position: absolute; left: 0; right: 0; top: 0; width: auto; text-wrap: balance; visibility: hidden; pointer-events: none; }
 /* contorno: el trazo va debajo del relleno oscuro, asi no se ven las lineas internas de los glifos (enes, tildes) */
 .tt-wrap[data-tt='contorno'] > h2.panel-title { background: none; color: rgb(12 8 18); -webkit-text-stroke: 4px var(--accent); paint-order: stroke fill; }
 .tt-wrap[data-tt='contorno'] > .tt-fill { visibility: visible; }
@@ -2334,3 +2335,8 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
 /* modo ligero: fuera los adornos que se mueven solos (cometas de las tarjetas, aviso de desplazar) */
 html.ligero .hc-beam, html.ligero .hc-flash { display: none; }
 html.ligero .hero-hint i, html.ligero .hero-hint span { animation: none !important; }
+
+/* modo ligero, tambien: los bucles CSS (pulsos, cintas, halos, brillos) dan una sola vuelta y se quedan en su
+   estado de reposo; en un equipo sin grafica cada vuelta obligaba a repintar en cada fotograma */
+html.ligero .tira *, html.ligero .tira *::before, html.ligero .tira *::after,
+html.ligero .top *, html.ligero .menu-lado * { animation-iteration-count: 1 !important; }

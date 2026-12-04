@@ -81,7 +81,7 @@ export class Phone {
       s.innerHTML = `
         <div class="ig">
           <header class="ig-head"><b>brillo.joyeria</b><span class="ig-ic">${SV.heart}</span></header>
-          <div class="ig-prof"><span class="ig-av"><img src="assets/img/logo-h-chrome.webp" alt=""></span>
+          <div class="ig-prof"><span class="ig-av"><img src="assets/img/logo-h-128.webp" alt=""></span>
             <span class="ig-stats"><span><b class="ig-n">24</b>posts</span><span><b>3.1K</b>seguidores</span><span><b>180</b>seguidos</span></span></div>
           <p class="ig-bio"><b>Brillo Joyería</b>Joyas hechas a mano en Santo Domingo.</p>
           <div class="ig-tabs"><span>${SV.grid}</span></div>

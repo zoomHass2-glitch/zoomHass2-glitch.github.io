@@ -2,7 +2,7 @@ import { muroPiezas } from './design.js';
 // Seccion 03: editor en vivo, simulador de SEO y autoauditoria de la pagina.
 import { onVitals } from './vitals.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './quieto.js';
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const sp = (k, t) => `<span class="tk-${k}">${esc(t)}</span>`;
 

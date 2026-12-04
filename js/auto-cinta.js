@@ -32,7 +32,7 @@ const INK = '#f4f1ea', HOT = '#ff6d5a', CARD = '#15151c';
 
 import { usar, demoVideo } from './demo-video.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+import { reduce } from './quieto.js';
 
 const probHTML = c => `
   <span class="ap-area">${c.area}</span>
