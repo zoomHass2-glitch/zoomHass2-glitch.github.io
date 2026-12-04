@@ -5,7 +5,7 @@
 // (3:2, como la pantalla) y se coloca con una homografia sobre las esquinas medidas en cada fotograma.
 import { EDICION } from './edicion-datos.js';
 import { QUADS_S4 } from './surface4-quads.js';
-import { alAcercarse, raizScroll } from './cerca.js';
+import { alAcercarse, raizScroll, esperaMedia } from './cerca.js';
 
 const RW = 1600, RH = 900, N = 60;
 const PW = 1500, PH = 1000;
@@ -53,7 +53,7 @@ function maqueta() {
   <div class="pr-proj pr-pan"><p class="pr-tab">Proyecto: etalonaje_morado</p><ul class="pr-bins">${bins}</ul></div>
   <div class="pr-mon pr-pan">
     <p class="pr-tab">Programa: Secuencia 01</p>
-    <div class="pr-vista"><video muted playsinline loop preload="metadata" data-src="assets/video/s4/edicion.mp4"></video><p class="pr-clipn"></p></div>
+    <div class="pr-vista"><video muted playsinline loop preload="metadata" data-src="assets/video/s4/edicion.mp4" data-poster="assets/video/s4/edicion.webp"></video><p class="pr-clipn"></p></div>
     <div class="pr-mbar"><b class="pr-tc">00:00:00:00</b><span>Ajustar</span><span>Completa</span><em>${tc(D)}</em></div>
     <div class="pr-mini"><i class="pr-mini-h"></i></div>
     <div class="pr-trans"><i></i><i></i><i></i><i></i><button type="button" class="pr-play" aria-label="Pausar">${svg(ICO.pausa)}</button><i></i><i></i><i></i><i></i></div>
@@ -143,7 +143,7 @@ function reproductor(el, reduce) {
   v.addEventListener('pause', () => { btn.innerHTML = svg(ICO.play); btn.setAttribute('aria-label', 'Reproducir'); });
   v.addEventListener('seeked', () => { if (!arrastrando) pintar(v.currentTime); });
 
-  const cargar = () => { if (!v.src) { v.src = v.dataset.src; v.preload = 'auto'; } };
+  const cargar = () => { if (!v.src) { v.poster = v.dataset.poster; v.src = v.dataset.src; v.preload = 'auto'; } return esperaMedia(v, 'canplay'); };
   const decidir = () => {
     if (visible && quiere) { cargar(); v.play().catch(() => {}); }
     else if (!v.paused) v.pause();
@@ -422,7 +422,7 @@ export function surface4(head, reduce) {
     tapar();
   }, { root: raizScroll(head), rootMargin: '50% 0px' }).observe(head);
   // los 60 fotogramas pesan 1,1 MB: se piden con tres pantallas de antelacion, no al llegar
-  alAcercarse(head, () => { precargar(); rep.cargar(); }, 3);
+  alAcercarse(head, () => Promise.all([precargar(), rep.cargar()]), 3);
   new ResizeObserver(() => { medir(); poner(true); }).observe(st);
   medir();
 }

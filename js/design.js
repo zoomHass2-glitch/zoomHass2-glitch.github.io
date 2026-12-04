@@ -6,7 +6,7 @@ import { fillYT } from './yt.js';
 import { usar, demoVideo } from './demo-video.js';
 import { tituloDiseno } from './titulos.js';
 import { arcoGaleria } from './arco.js';
-import { alAcercarse } from './cerca.js';
+import { alAcercarse, esperaMedia } from './cerca.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -384,7 +384,7 @@ function aiWindow(win) {
   });
   new IntersectionObserver(
     ([e]) => {
-      visible = e.isIntersecting;
+      visible = e.intersectionRatio > 0;
       kick();
     },
     { threshold: 0.35 },
@@ -531,10 +531,10 @@ function process(root) {
   );
   mark(1);
   // el video del proceso empieza a bajar dos pantallas antes de verse
-  alAcercarse(root.querySelector('.process'), () => { if (video.preload === 'none') { video.preload = 'auto'; video.currentTime = PROC[0][0]; } });
+  alAcercarse(root.querySelector('.process'), () => { if (video.preload === 'none') { video.preload = 'auto'; video.currentTime = PROC[0][0]; } return esperaMedia(video, 'canplay'); });
   new IntersectionObserver(
     ([e]) => {
-      visible = e.isIntersecting;
+      visible = e.intersectionRatio > 0;
       if (visible) {
         if (video.preload === 'none') {
           video.preload = 'auto';
@@ -548,24 +548,29 @@ function process(root) {
 }
 
 /* ---------- Identidades: tres columnas que derivan en sentidos opuestos ----------
-   Solo las identidades, a 1600 px, sin enlace ni credito en pantalla. Cada columna lleva sus piezas
+   Solo las identidades, al doble de su tamano en pantalla, sin enlace ni credito en pantalla. Cada columna lleva sus piezas
    dos veces y se desplaza media altura en bucle (solo transform); al pasar el raton se detiene y la
    pieza se endereza. */
 export function muroPiezas(wall, cat) {
   if (!wall) return;
-  const ids = DRIBBBLE.filter(d => d.cat === cat).map(d => ({ ...d, img: d.img.replace(/resize=\d+x\d+/, 'resize=1600x1200') }));
+  // pixeles reales de una pieza: un 31 % del ancho en escritorio y un 46 % en movil, por la densidad de pantalla
+  const ancho = (innerWidth < 760 ? 0.46 : 0.31) * innerWidth * (devicePixelRatio || 1);
+  const ids = DRIBBBLE.filter(d => d.cat === cat).map(d => ({ ...d, img: d.img.replace(/resize=\d+x\d+/, ancho > 900 ? 'resize=1200x900' : 'resize=800x600') }));
   const cols = [[], [], []];
   ids.forEach((d, i) => cols[i % 3].push(d));
-  const pieza = (d, rep) => `<li${rep ? ' aria-hidden="true"' : ''}><img src="${esc(d.img)}" alt="${rep ? '' : esc(d.title.split(/ [-:|] | for /)[0])}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="1600" height="1200"></li>`;
+  const pieza = (d, rep) => `<li${rep ? ' aria-hidden="true"' : ''}><img src="${esc(d.img)}" alt="${rep ? '' : esc(d.title.split(/ [-:|] | for /)[0])}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="800" height="600"></li>`;
   wall.innerHTML = cols.map((c, k) => `<ul class="id-col" style="--k:${k}">${c.map(d => pieza(d)).join('')}${c.map(d => pieza(d, true)).join('')}</ul>`).join('');
   wall.querySelectorAll('img').forEach(img => img.addEventListener('error', () => img.closest('li').remove(), { once: true }));
 }
 // en escritorio con WebGL2 la tira curva (arco.js); si no, el muro de columnas
-const identidades = root => {
+const identidades = async root => {
   const wall = root.querySelector('.id-wall');
   if (!wall) return;
-  const ids = DRIBBBLE.filter(d => d.cat === 'identidad').map(d => ({ img: d.img.replace(/resize=\d+x\d+/, 'resize=1600x1200'), alt: d.title.split(/ [-:|] | for /)[0] }));
-  if (!arcoGaleria(wall, ids)) muroPiezas(wall, 'identidad');
+  // en la galeria curva la pieza central llega a unos 600 px: 1000 de ancho, 1600 en pantallas de alta densidad
+  const ids = DRIBBBLE.filter(d => d.cat === 'identidad').map(d => ({ img: d.img.replace(/resize=\d+x\d+/, devicePixelRatio > 1.4 ? 'resize=1600x1200' : 'resize=1000x750'), alt: d.title.split(/ [-:|] | for /)[0] }));
+  // sin grafica real (se sabe en un hilo aparte, window.__glSoftP) va el muro de columnas
+  const soft = await (window.__glSoftP || false);
+  if (soft || !arcoGaleria(wall, ids)) muroPiezas(wall, 'identidad');
 };
 
 // 2.1 grabado: la misma secuencia como video en bucle (herramientas/grabar/ventana21.cjs). El boton

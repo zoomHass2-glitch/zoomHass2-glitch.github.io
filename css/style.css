@@ -2328,3 +2328,9 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
 .menu-lado.abierto li:nth-child(4) { transition-delay: 0.12s; }
 .menu-lado.abierto li:nth-child(5) { transition-delay: 0.16s; }
 @media (prefers-reduced-motion: reduce) { .menu-lado, .menu-lado li, .menu-lado a { transition: none; } }
+
+/* pantalla fuera de la vista (js/main.js): sus animaciones en bucle se congelan hasta que vuelva */
+.scr.fuera, .scr.fuera *, .scr.fuera *::before, .scr.fuera *::after { animation-play-state: paused !important; }
+/* modo ligero: fuera los adornos que se mueven solos (cometas de las tarjetas, aviso de desplazar) */
+html.ligero .hc-beam, html.ligero .hc-flash { display: none; }
+html.ligero .hero-hint i, html.ligero .hero-hint span { animation: none !important; }

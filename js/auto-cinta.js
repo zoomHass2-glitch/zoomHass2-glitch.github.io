@@ -457,10 +457,10 @@ export function cinta(root) {
   new ResizeObserver(relayout).observe(band);
   addEventListener('resize', relayout);
   new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
+    visible = e.intersectionRatio > 0;
     if (visible) relayout();
     sync();
-  }).observe(band);
+  }, { threshold: [0, 0.01] }).observe(band);
   reduce.addEventListener?.('change', sync);
   vMode.addEventListener?.('change', relayout);
 

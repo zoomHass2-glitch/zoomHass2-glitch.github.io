@@ -1,4 +1,4 @@
-import { raizScroll } from './cerca.js';
+import { raizScroll, encolar, esperaMedia } from './cerca.js';
 /* Galeria curva de identidades (solo escritorio con WebGL2).
    Port a JS puro del componente ArcGallery: una tira sin fin de piezas que se hincha en el centro cuando se
    mueve y se aplana al parar. Aqui no lleva textos ni enlaces (las identidades van sin credito en pantalla):
@@ -71,8 +71,8 @@ export function arcoGaleria(wall, items) {
   if (!wall || !items.length) return false;
   const desk = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // sin grafica (WebGL por software) la galeria curva va a pocos fps: se queda el muro de siempre
-  if (document.documentElement.classList.contains('ligero') || window.__glSoft?.()) return false;
+  // sin grafica (WebGL por software) la galeria curva va a pocos fps: design.js lo comprueba antes (window.__glSoftP)
+  if (document.documentElement.classList.contains('ligero') || window.__glSoftV) return false;
   if (!desk || reduced) return false;
   const el = document.createElement('canvas');
   const gl = el.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
@@ -148,6 +148,8 @@ export function arcoGaleria(wall, items) {
     cargadas = true;
     imgs.forEach((img, i) => (img.src = items[i].img));
   };
+  // las fotos entran en la cola de carga: ya estan cuando la galeria aparece
+  encolar(wall, () => { cargar(); return Promise.all(imgs.map(i => esperaMedia(i))); });
 
   let W = 0, H = 0, dpr = 1, pw = 0, ph = 0, gap = 0;
   const layout = () => {
@@ -315,10 +317,10 @@ export function arcoGaleria(wall, items) {
 /* Robot de Spline (cabeza y hombros) en la portada, abajo junto a los botones. Solo escritorio. El runtime
    (2,3 MB) y la escena (1,3 MB) se piden despues de la intro (main.js) y la escena se detiene mientras la
    portada no se ve. */
-export function robotSpline(scr) {
+export async function robotSpline(scr) {
   if (!scr || !matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (document.documentElement.classList.contains('ligero') || window.__glSoft?.()) return;
+  if (document.documentElement.classList.contains('ligero') || (await (window.__glSoftP || false))) return;
   const caja = document.createElement('div');
   caja.className = 'arc-robot';
   caja.setAttribute('aria-hidden', 'true');

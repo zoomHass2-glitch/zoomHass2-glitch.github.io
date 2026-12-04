@@ -755,7 +755,7 @@ export function dibujos({ cards, reduce }) {
     if (reduce.matches) quieto();
   };
   const hero = document.querySelector('.hero');
-  if (hero) new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(hero);
+  if (hero) new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; sync(); }, { threshold: [0, 0.01] }).observe(hero);
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
   // al cambiar de tamano, o al llegar las fuentes, se repinta aunque el bucle este parado

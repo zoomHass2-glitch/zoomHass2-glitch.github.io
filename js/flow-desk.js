@@ -60,7 +60,7 @@ export function mover(fig, reduce) {
   addEventListener('scroll', poner, { capture: true, passive: true });
   addEventListener('resize', poner);
   reduce.addEventListener?.('change', poner);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; poner(); }).observe(fig);
+  new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; poner(); }, { threshold: [0, 0.01] }).observe(fig);
 }
 
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);

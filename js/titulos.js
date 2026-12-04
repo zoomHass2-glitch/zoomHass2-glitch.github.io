@@ -93,7 +93,7 @@ function bucle(st, dibujar, pintarFijo) {
   };
   const ro = new ResizeObserver(() => { st.medir(); st.rehacer?.(); if (!raf) pintarFijo(); else dibujar(t); });
   ro.observe(st.wrap);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(st.wrap);
+  new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; sync(); }, { threshold: [0, 0.01] }).observe(st.wrap);
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
 }

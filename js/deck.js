@@ -607,9 +607,21 @@ export function deck({ bg, reduce, ensure }) {
     addEventListener('resize', () => setTimeout(programar, 800));
   }
 
+  // Encaje de las pantallas mas cercanas a la actual (hasta RADIO + 2 a cada lado), de una en una cediendo
+  // el hilo entre medias. La carga lo espera como extra: lo pesado se hace mientras ella se ve.
+  const encajarCerca = async () => {
+    const K = parseFloat(getComputedStyle(root).getPropertyValue('--k')) || 1;
+    const clave = `${innerWidth}x${hero.clientHeight}x${K}`;
+    // con enlace a una seccion, el desplazamiento hasta ella aun no ha movido cur: se parte del destino
+    const c = start > 0 ? start : cur;
+    const lista = screens.filter((s, i) => s !== hero && Math.abs(i - c) <= RADIO + 2 && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
+      .sort((a, b) => Math.abs(screens.indexOf(a) - c) - Math.abs(screens.indexOf(b) - c));
+    for (const s of lista) { fit(s); await new Promise(r => setTimeout(r, 0)); }
+  };
   return {
     go,
     goTo,
+    encajarCerca,
     index: () => cur,
     fitAll: () => encajar(),
   };

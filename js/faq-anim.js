@@ -218,7 +218,7 @@ export function faqAnim(root, reduce) {
     if (!on) { if (reduce.matches) t = 3.1; draw(); }
   };
   new ResizeObserver(size).observe(root);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(root);
+  new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; sync(); }, { threshold: [0, 0.01] }).observe(root);
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
   return { show() { open = true; sync(); }, hide() { open = false; sync(); } };

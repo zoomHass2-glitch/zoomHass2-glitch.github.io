@@ -4,7 +4,7 @@
 // ?vivo (o ?grabar) vuelve a las animaciones en vivo; con movimiento reducido tambien se quedan en vivo
 // (alli ya se muestran quietas).
 import { DEMOS } from './demos-videos.js';
-import { alAcercarse, raizScroll } from './cerca.js';
+import { alAcercarse, raizScroll, esperaMedia } from './cerca.js';
 
 export const VIVO = /[?&](vivo|grabar)/.test(location.search);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,7 +56,8 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
     el.style.setProperty('--vid-w', f.ancho);
     if (!cargado) return;
     const src = new URL(f.src, location.href).href;
-    if (v.src !== src) { v.src = src; v.load(); }
+    // el primer fotograma en WebP (pocos KB) tapa la caja mientras el video llega: sin el quedaba vacia
+    if (v.src !== src) { v.poster = f.src.replace(/\.webm$/, '.webp'); v.src = src; v.load(); }
   };
   const sync = () => {
     const on = abierto && viendo && !document.hidden;
@@ -69,8 +70,8 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
   if (porProporcion) new ResizeObserver(() => poner()).observe(el);
   document.addEventListener('visibilitychange', sync);
   // se precarga una pantalla antes de verse
-  alAcercarse(observar, () => { if (!cargado) { cargado = true; v.preload = 'auto'; poner(); } }, 2.5);
-  new IntersectionObserver(([e]) => { viendo = e.isIntersecting; sync(); }, { threshold: 0.2 }).observe(observar);
+  alAcercarse(observar, () => { if (!cargado) { cargado = true; v.preload = 'auto'; poner(); } return esperaMedia(v); }, 2.5);
+  new IntersectionObserver(([e]) => { viendo = e.intersectionRatio > 0; sync(); }, { threshold: 0.2 }).observe(observar);
   return {
     video: v,
     formato,

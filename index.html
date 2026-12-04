@@ -26,32 +26,39 @@
 <meta name="twitter:description" content="Flujos de n8n, identidades de marca, webs que posicionan y vídeo 3D. Santo Domingo, RD.">
 <meta name="twitter:image" content="https://hassielestilo.vercel.app/assets/img/og.jpg">
 <script>
-  // Antes de pintar: activa la entrada animada y decide si toca la carga larga (solo la primera visita)
+  // Antes de pintar: activa la entrada animada y decide si toca la carga larga (la primera visita de la sesion,
+  // tambien si se entra por el enlace de una seccion: la carga precarga esa seccion)
   (function () {
     var d = document.documentElement, quick = false;
     d.classList.add('js');
     try { quick = sessionStorage.getItem('visto') === '1'; sessionStorage.setItem('visto', '1'); } catch (e) {}
-    if (quick || location.hash.length > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
+    if (quick || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
     // Modo ligero: televisores, equipos con poca memoria o pocos nucleos y conexiones con ahorro de datos.
     // Sin robot 3D ni galeria WebGL (js/arco.js); main.js tambien lo activa si la pagina va a menos de ~20 fps.
     var nv = navigator, cx = nv.connection || {};
     var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Roku|VIDAA|Hisense|TV Safari|Large Screen|Opera TV/i.test(nv.userAgent || '');
     // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
-    // fotograma con el robot o la galeria curva. Se pregunta una vez, con un lienzo de 1 px, y se recuerda.
-    window.__glSoft = function () {
-      if (window.__glSoftV != null) return window.__glSoftV;
-      var r = true;
+    // fotograma con el robot o la galeria curva. Se pregunta en un hilo aparte (crear el primer contexto WebGL
+    // por software bloquea unos 2 s, y en el hilo principal congelaba la pagina) y queda en window.__glSoftP.
+    window.__glSoftP = new Promise(function (fin) {
+      var hecho = function (v) { window.__glSoftV = v; fin(v); };
       try {
-        var g = document.createElement('canvas').getContext('webgl');
-        if (g) {
-          var x = g.getExtension('WEBGL_debug_renderer_info');
-          var n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER));
-          r = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n);
-          var l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
-        }
-      } catch (e) {}
-      return (window.__glSoftV = r);
-    };
+        if (!window.Worker || !window.OffscreenCanvas) throw 0;
+        var w = new Worker(URL.createObjectURL(new Blob(["var r=true;try{var g=new OffscreenCanvas(1,1).getContext('webgl');if(g){var x=g.getExtension('WEBGL_debug_renderer_info');r=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)));}}catch(e){}postMessage(r);close();"], { type: 'text/javascript' })));
+        w.onmessage = function (e) { hecho(!!e.data); };
+        w.onerror = function () { hecho(true); };
+      } catch (e) {
+        // sin Worker u OffscreenCanvas (navegadores viejos): se pregunta en el hilo principal, con la pagina ya en marcha
+        setTimeout(function () {
+          var r = true;
+          try {
+            var g = document.createElement('canvas').getContext('webgl');
+            if (g) { var x = g.getExtension('WEBGL_debug_renderer_info'); r = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); }
+          } catch (e2) {}
+          hecho(r);
+        }, 3000);
+      }
+    });
     if (tv || (nv.deviceMemory && nv.deviceMemory < 4) || (nv.hardwareConcurrency && nv.hardwareConcurrency < 4) || cx.saveData || /2g/.test(cx.effectiveType || '') || /[?&]ligero/.test(location.search)) d.classList.add('ligero');
     // Escala de la web segun la ventana, tomando 1280x600 como referencia.
     // --k: solo crece (ventanas grandes o zoom del navegador por debajo del 100 %); con zoom por encima
@@ -77,9 +84,10 @@
 <link rel="apple-touch-icon" href="assets/img/logo-h-chrome.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..800&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400..600&family=Inter:wght@400..700&display=swap">
+<!-- las fuentes no retienen el primer pintado (la carga ya se ve con la de reserva; js/carga.js espera a document.fonts) -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..800&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400..600&family=Inter:wght@400..700&display=swap">
 <!-- las cinco geometricas de "lo que sea" (js/letras.js), recortadas a esas letras: unos pocos KB -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=loquesa&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=loquesa&display=swap">
 <link rel="preload" as="image" href="assets/img/hassiel-loop-poster.webp" fetchpriority="high">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/portada.css">
@@ -151,7 +159,7 @@
     <h1 id="hero-name" class="hero-name"><span class="hn" aria-hidden="true">HASSIEL</span><span class="sr">Hassiel Alexander, el mejor diseñador gráfico y desarrollador de automatizaciones de Santo Domingo</span></h1>
     <div class="hero-me" aria-hidden="true">
       <i class="hero-halo"></i>
-      <video class="hero-video" src="assets/video/hassiel-retrato.webm?v=3" data-src-m="assets/video/hassiel-retrato-m.webm?v=3" poster="assets/img/hassiel-loop-poster.webp" muted playsinline preload="none"></video>
+      <video class="hero-video" src="assets/video/hassiel-retrato.webm?v=4" data-src-m="assets/video/hassiel-retrato-m.webm?v=4" poster="assets/img/hassiel-loop-poster.webp" muted playsinline preload="none"></video>
     </div>
     <div class="hub-grid orbit" aria-label="Secciones del portafolio">
       <button class="hub-card" type="button" id="tab-diseno" data-open="diseno" style="--c: var(--c-design); --c2: var(--c-design-2)" aria-label="Diseño. Una marca que se recuerda. Identidad, iconos y campañas en Illustrator, Photoshop y After Effects.">
@@ -186,7 +194,7 @@
   </section>
 
   <div class="loader" role="status" aria-label="Cargando">
-    <canvas class="ld-orb" aria-hidden="true"></canvas>
+    <span class="ld-caja" aria-hidden="true"><canvas class="ld-orb"></canvas></span>
     <p class="ld-word" aria-hidden="true"><span>H</span><span>A</span><span>S</span><span>S</span><span>I</span><span>E</span><span>L</span></p>
   </div>
   <script src="js/carga.js"></script>

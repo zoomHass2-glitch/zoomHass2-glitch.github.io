@@ -1,5 +1,6 @@
 // Portada: entrada animada, orbita de las cuatro tarjetas alrededor del retrato, paralaje y botones con iman.
 // Composicion y tiempos sacados del segundo cerebro (notas de AyzZ The Designer).
+import { encolar, esperaMedia } from './cerca.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -36,7 +37,8 @@ function portadaYa({ reduce }) {
   } else if (video) {
     // se descarga ya, pero arranca cuando se levanta la carga: asi no se pierde el principio del gesto
     // (sin load(): reiniciaba la seleccion de recurso y el video se descargaba dos veces enteras)
-    video.preload = 'auto';
+    if (video.dataset.diferir) { const v = video; encolar(v, () => { v.preload = 'auto'; return esperaMedia(v); }); }
+    else video.preload = 'auto';
     // el video ya trae el desvanecido de abajo en su transparencia: la mascara CSS solo hace falta para
     // el cartel; mantenerla sobre el video en movimiento la recalculaba en cada fotograma
     video.addEventListener('play', () => { video.dataset.vez = 'reproduciendo'; video.classList.add('suena'); }, { once: true });
@@ -232,14 +234,14 @@ function portadaYa({ reduce }) {
   });
   new IntersectionObserver(([e]) => {
     const was = visible;
-    visible = e.isIntersecting;
+    visible = e.intersectionRatio > 0;
     if (!visible || was) return;
     // al cargar en otra pantalla la portada estaba oculta y se midio con 0 x 0: se mide de nuevo al verla
     measure();
     if (done) return place(performance.now());
     last = performance.now();
     requestAnimationFrame(frame);
-  }).observe(hero);
+  }, { threshold: [0, 0.01] }).observe(hero);
   for (const c of items) {
     c.addEventListener('pointerenter', () => (target = 0));
     c.addEventListener('pointerleave', () => (target = 1));
@@ -249,7 +251,10 @@ function portadaYa({ reduce }) {
 
   // Paralaje con el raton y botones con iman
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduce.matches) {
+    // en modo ligero (televisores, equipos justos) sin paralaje ni botones con iman: son adornos
+    const ligero = () => document.documentElement.classList.contains('ligero');
     hero.addEventListener('pointermove', e => {
+      if (ligero()) return;
       const nx = e.clientX / innerWidth - 0.5;
       const ny = e.clientY / innerHeight - 0.5;
       hn.style.setProperty('--px', `${(-nx * 28).toFixed(1)}px`);
@@ -257,6 +262,7 @@ function portadaYa({ reduce }) {
     });
     for (const b of $$('.magnet')) {
       b.addEventListener('pointermove', e => {
+        if (ligero()) return;
         const r = b.getBoundingClientRect();
         b.style.setProperty('--mx2', `${((e.clientX - r.left - r.width / 2) * 0.3).toFixed(1)}px`);
         b.style.setProperty('--my2', `${((e.clientY - r.top - r.height / 2) * 0.4).toFixed(1)}px`);

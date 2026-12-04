@@ -9,6 +9,7 @@ import { dibujos } from './dibujos.js';
 import { fondos } from './fondos.js';
 import { letras } from './letras.js';
 import { menuLateral } from './menu.js';
+import { perezosas } from './cerca.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -50,13 +51,29 @@ if (liquid) {
   liquid.preload = 'auto';
   // un 3 % mas rapido que la grabacion original
   liquid.defaultPlaybackRate = liquid.playbackRate = 1.03;
-  const sync = () => (reduce.matches || document.hidden ? liquid.pause() : liquid.play().catch(() => {}));
+  // tambien en pausa mientras un fondo propio de seccion lo tapa (js/fondos.js): no se decodifica para nada
+  // y en modo ligero se queda quieto en su imagen: son las ondas de adorno, no contenido
+  const quieto = () => reduce.matches || document.hidden || document.documentElement.classList.contains('fondo-tapado') || document.documentElement.classList.contains('ligero');
+  const sync = () => (quieto() ? liquid.pause() : liquid.play().catch(() => {}));
+  addEventListener('fondo-tapado', sync);
+  addEventListener('ligero', sync);
   reduce.addEventListener?.('change', sync);
   document.addEventListener('visibilitychange', sync);
   sync();
 }
 const deck = makeDeck({ bg, reduce, ensure });
+// las pantallas cercanas a la de entrada se encajan con la carga delante: es trabajo pesado que asi no se ve
+window.__cargaTarea?.(deck.encajarCerca?.(), true);
 menuLateral();
+// Animaciones CSS en bucle (cometas de las tarjetas, cintas, pulsos de n8n): seguian corriendo con su
+// pantalla fuera de la vista. Cada pantalla que no se ve lleva .fuera y el CSS las congela.
+{
+  const tira = document.querySelector('.tira-unica');
+  if (tira && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('fuera', !e.isIntersecting)), { root: getComputedStyle(tira).overflowY === 'visible' ? null : tira, rootMargin: '15% 0px' });
+    tira.querySelectorAll('.scr').forEach(s => io.observe(s));
+  }
+}
 // Vigilante: un segundo despues de quitarse la carga mide tres segundos de fotogramas. Si la mediana pasa de
 // 50 ms (menos de 20 fps, como en un televisor), activa el modo ligero y avisa (el robot 3D se apaga)
 (window.__carga || Promise.resolve()).then(() => setTimeout(() => {
@@ -88,8 +105,28 @@ if (location.search.includes('debug')) window.__debug = { bg, deck };
 
 for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open, { x: e.clientX, y: e.clientY }));
 
-// Precarga de las secciones en tiempo muerto, para que el paso sea inmediato
-(window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => Object.keys(loaders).forEach(id => ensure(id)), { timeout: 6000 });
+// Orden de carga: primero la seccion por la que se entra (la del enlace, o la primera si se entra por la
+// portada), luego sus vecinas hacia fuera. La de entrada y la siguiente se inician con la pantalla de carga
+// delante (la retienen o la alargan, js/carga.js); el resto, una cada vez con el navegador libre, para que
+// ninguna llegue vacia por mucho que se baje deprisa. Cada seccion pasa sus imagenes a la cola de carga.
+{
+  const ids = Object.keys(panels).filter(id => loaders[id]);
+  const destino = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const entrada = Math.max(0, ids.indexOf(destino?.closest?.('.panel')?.id));
+  const orden = ids.map((id, i) => [id, Math.abs(i - entrada) + (i < entrada ? 0.5 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const libre = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
+  (async () => {
+    for (let k = 0; k < orden.length; k++) {
+      const id = orden[k];
+      const p = ensure(id).then(() => perezosas(panels[id]));
+      // la de entrada retiene la carga; la siguiente solo la alarga (extra)
+      if (k < 2) window.__cargaTarea?.(p, k > 0);
+      await p;
+      await libre();
+    }
+  })();
+  perezosas();
+}
 
 /* ---------- Tarjetas vivas ----------
    Idea tomada de la tarjeta 3D de 21st (be-ui-tilt-card), pero sin esperar al raton: cada tarjeta
@@ -205,7 +242,8 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
     raf = requestAnimationFrame(step);
   };
   const sync = () => {
-    const on = visible && !document.hidden && !reduce.matches;
+    // en modo ligero las tarjetas se quedan quietas: el vaiven es adorno y cuesta un recalculo por imagen
+    const on = visible && !document.hidden && !reduce.matches && !document.documentElement.classList.contains('ligero');
     grid?.classList.toggle('quieta', !on);
     if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(step); }
     if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -214,9 +252,10 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
     if (reduce.matches) for (const s of st) { s.c.style.setProperty('--rx', '0deg'); s.c.style.setProperty('--ry', '0deg'); }
   };
   const hero = $('.hero');
-  if (hero) new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(hero);
+  if (hero) new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; sync(); }, { threshold: [0, 0.01] }).observe(hero);
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
+  addEventListener('ligero', sync);
   sync();
 }
 

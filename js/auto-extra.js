@@ -13,7 +13,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const colorOf = k => (ICONS[k] && ICONS[k].color) || 'oklch(0.9821 0 0)';
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // visible: su pantalla esta en el visor (las aparcadas del deck quedan fuera)
-const watch = (el, fn, threshold = 0.25) => new IntersectionObserver(([e]) => fn(e.isIntersecting), { threshold }).observe(el);
+const watch = (el, fn, threshold = 0.25) => new IntersectionObserver(([e]) => fn(e.intersectionRatio > 0), { threshold }).observe(el);
 
 /* ---------- 1.1 Conecta una vez: nodos reales de plantillas de n8n.io ---------- */
 // extractos de los nodos tal como estan en cada plantilla (solo se quitan ids y campos largos)

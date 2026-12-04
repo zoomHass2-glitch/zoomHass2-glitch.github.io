@@ -15,6 +15,8 @@ export function luz({ reduce }) {
   };
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;
+    // en modo ligero no hay halo: es adorno y se repinta con cada movimiento
+    if (document.documentElement.classList.contains('ligero')) { if (on) { on = false; el.classList.remove('on'); } return; }
     tx = e.clientX;
     ty = e.clientY;
     if (!on) { on = true; x = tx; y = ty; el.classList.add('on'); }

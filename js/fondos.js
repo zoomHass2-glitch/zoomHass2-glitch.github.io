@@ -7,6 +7,7 @@
 // movimiento reducido se pinta una sola imagen fija.
 
 import { FONDOS_VIDEO } from './fondos-videos.js';
+import { encolar, esperaMedia } from './cerca.js';
 
 const { sin, cos, exp, abs, sqrt, min, max } = Math;
 // ?vivo calcula los fondos en el navegador (como antes); ?grabar ademas expone el pintor para
@@ -465,7 +466,14 @@ function tramos({ tira, reduce }) {
       poner(it, al);
       if (it.vid) gestionar(it);
     }
+    // con un fondo propio tapando la ventana, las ondas del fondo general no se ven: main.js las pausa
+    if (tapada !== tapadaAntes) {
+      tapadaAntes = tapada;
+      document.documentElement.classList.toggle('fondo-tapado', tapada);
+      dispatchEvent(new Event('fondo-tapado'));
+    }
   };
+  let tapadaAntes = null;
   size();
   colocar();
 
@@ -588,5 +596,10 @@ function tramos({ tira, reduce }) {
       },
     };
   }
+  // los videos de fondo tambien pasan por la cola de carga: se piden por orden de cercania
+  for (const it of items) if (it.vid) encolar(it.tr.scrs, () => {
+    if (!it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
+    return esperaMedia(it.vid, 'loadeddata');
+  });
   return { stop() { cancelAnimationFrame(raf); ro.disconnect(); } };
 }

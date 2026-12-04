@@ -161,7 +161,7 @@ export function init(panel) {
   };
   new IntersectionObserver(
     ([e]) => {
-      visible = e.isIntersecting;
+      visible = e.intersectionRatio > 0;
       if (visible) reanudar();
       else canvas.pausar();
     },
