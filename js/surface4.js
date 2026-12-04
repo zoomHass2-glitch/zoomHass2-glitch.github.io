@@ -344,7 +344,7 @@ export function surface4(head, reduce) {
   // fotograma a T y de 3:2 a la proporcion de T. Lo que la maqueta no cubre de la pantalla lo pone el negro (como
   // un monitor con bandas); lo que sobra lo tapa el marco del render. En el ultimo fotograma la pantalla ya cubre
   // la ventana, asi que a pantalla completa no queda ni negro ni marco
-  let encajado = false;
+  let encajado = false, cubre = false;
   const desde = () => Math.max(0, k0 - 10);
   function colocarPr(i, fl) {
     let q = enPantalla(i), pw = PW;
@@ -354,8 +354,15 @@ export function surface4(head, reduce) {
     if (encajado) {
       const u = Math.min(1, (fl - kA) / (N - 1 - kA)), s = u * u * (3 - 2 * u);
       q = q.map(([x, y], j) => [x + (T[j][0] - x) * s, y + (T[j][1] - y) * s]);
+      // la pantalla del render sigue creciendo con la camara y la mezcla la dejaba pasar de la ventana (se
+      // cortaba la barra de titulo) para luego encogerla hasta T: cada esquina se sujeta a T, asi la maqueta
+      // nunca rebasa la ventana y llega a T sin retroceder
+      const [[tx0, ty0], [tx1], , [, ty1]] = [T[0], T[1], T[2], T[3]];
+      q = q.map(([x, y], j) => [j === 0 || j === 3 ? Math.max(x, tx0) : Math.min(x, tx1), j < 2 ? Math.max(y, ty0) : Math.min(y, ty1)]);
+      cubre = q.every(([x, y], j) => Math.abs(x - T[j][0]) < 8 && Math.abs(y - T[j][1]) < 8);
       pw = Math.round(PW + (anchoT - PW) * s);
     }
+    else cubre = false;
     if (pw !== anchoPr) { anchoPr = pw; pr.style.width = pw + 'px'; caja.style.width = pw / 2 + 'px'; }
     caja.style.transform = homografia(pw / 2, PH / 2, q);
   }
@@ -390,11 +397,11 @@ export function surface4(head, reduce) {
   for (const ev of ['keydown', 'touchstart', 'pointerdown']) addEventListener(ev, parar, { passive: true });
 
   let vista = false, tapa = false;
-  // a pantalla completa (ultimo fotograma y la escena aun fija arriba) el logo y el contador de la web se
+  // a pantalla completa (la maqueta ya ocupa toda la ventana T y la escena sigue fija arriba) el logo y el contador de la web se
   // apartan para no tapar la barra de menus ni el reloj de la maqueta
   function tapar() {
     const y = tira.scrollTop - head.offsetTop;
-    const t = vista && fPintado === N - 1 && y >= 0 && y <= zonaLarga() + 1;
+    const t = vista && cubre && y >= 0 && y <= zonaLarga() + 1;
     if (t !== tapa) { tapa = t; document.documentElement.classList.toggle('s4-lleno', t); }
   }
   tira?.addEventListener('scroll', () => { if (vista) poner(); tapar(); }, { passive: true });

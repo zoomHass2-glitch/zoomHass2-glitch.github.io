@@ -12,7 +12,7 @@
   --e: cubic-bezier(0.49, -0.01, 0.09, 1);
   --e-soft: cubic-bezier(0.2, 0.9, 0.2, 1);
   --name: #2b5bff;
-  --T: 2300ms;
+  --T: 300ms; /* la entrada empieza cuando se va la carga (js/carga.js) */
 }
 html.quick { --T: 0ms; }
 
@@ -95,6 +95,7 @@ html.quick { --T: 0ms; }
   -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 98%);
   mask-image: linear-gradient(to bottom, #000 74%, transparent 98%);
 }
+.hero-video.suena { -webkit-mask-image: none; mask-image: none; }
 .hero-halo { display: none; }
 
 .hero-kicker {
@@ -227,83 +228,48 @@ html.quick { --T: 0ms; }
 .hero-hint i::after { content: ''; position: absolute; inset: 0; width: 40%; background: var(--ink); animation: hint 2.2s var(--e) infinite; }
 @keyframes hint { from { translate: -100% 0; } to { translate: 260% 0; } }
 
-/* ---------- Carga ---------- */
+/* ---------- Carga (js/carga.js) ---------- */
 .loader {
   position: fixed;
   inset: 0;
   z-index: 100;
-  zoom: var(--k, 1);
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(8px, 2svh, 24px);
+  background: #05070d;
   pointer-events: none;
+  /* seguro por si el script no arranca: carga.js lo apaga en cuanto corre */
+  animation: gone 0s linear 9s forwards;
+  transition: opacity 0.55s linear 0.25s;
 }
 html:not(.js) .loader, html.quick .loader { display: none; }
-.ld-strips { position: absolute; inset: 0; display: flex; }
-.ld-strips i { flex: 1; margin-right: -1px; background: var(--bg-2); }
-.ld-cards { position: relative; width: clamp(130px, calc(14vw / var(--k, 1)), 210px); aspect-ratio: 3 / 4; }
-.ld-cards img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 14px;
-  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7);
-  scale: 0;
-}
-.ld-cards img:nth-child(1) { --r: -14deg; --x: -46%; }
-.ld-cards img:nth-child(2) { --r: 9deg; --x: 40%; }
-.ld-cards img:nth-child(3) { --r: -5deg; --x: -18%; }
-.ld-cards img:nth-child(4) { --r: 12deg; --x: 22%; }
-.ld-cards img:nth-child(5) { --r: 0deg; --x: 0%; }
+html.cargando .tira-unica { overflow: hidden; }
+html.cargando .top { visibility: hidden; }
+.ld-orb { width: clamp(150px, 26svh, 280px); height: clamp(150px, 26svh, 280px); will-change: transform, opacity; }
+.ld-sin-gl .ld-orb { border-radius: 50%; background: radial-gradient(circle, #ecf3ff 0 8%, #7aa9ff 22%, #2b5bff 42%, rgb(27 42 158 / 0.5) 58%, transparent 70%); animation: ld-late 1.4s ease-in-out infinite alternate; }
+@keyframes ld-late { to { scale: 0.86; } }
 .ld-word {
-  position: absolute;
   display: flex;
   overflow: clip;
   margin: 0;
   padding-top: 0.05em;
-  font: 800 clamp(64px, calc(13vw / var(--k, 1)), 220px)/0.8 var(--f-display);
+  font: 800 clamp(48px, 9vmin, 120px)/0.8 var(--f-display);
   font-variation-settings: 'wdth' 75;
   letter-spacing: 0.01em;
-  color: #d4d4d8;
-  mix-blend-mode: difference;
+  color: var(--name);
 }
 .ld-word span { display: inline-block; translate: 0 110%; }
-.ld-count {
-  position: absolute;
-  right: var(--gutter);
-  bottom: clamp(20px, calc(4svh / var(--k, 1)), 40px);
-  margin: 0;
-  font: 500 13px/1 var(--f-mono);
-  color: var(--ink-3);
-}
-.ld-count b { font-weight: 500; color: var(--ink); }
-
-html.go .ld-cards img {
-  animation:
-    ld-card-in 0.8s var(--e) calc(var(--i) * 110ms) both,
-    ld-card-out 0.55s var(--e) calc(1750ms + (4 - var(--i)) * 50ms) forwards;
-}
-.ld-cards img:nth-child(1) { --i: 0; } .ld-cards img:nth-child(2) { --i: 1; } .ld-cards img:nth-child(3) { --i: 2; }
-.ld-cards img:nth-child(4) { --i: 3; } .ld-cards img:nth-child(5) { --i: 4; }
-@keyframes ld-card-in { from { scale: 0; rotate: -28deg; translate: 0 0; } to { scale: 1; rotate: var(--r); translate: var(--x) 0; } }
-@keyframes ld-card-out { from { scale: 1; rotate: var(--r); translate: var(--x) 0; } to { scale: 0; rotate: 20deg; translate: 0 0; } }
-html.go .ld-word span { animation: ld-up 0.8s var(--e) calc(300ms + var(--i) * 60ms) both, ld-down 0.5s var(--e) calc(1700ms + var(--i) * 35ms) forwards; }
+.ld-on .ld-word span { animation: ld-up 0.8s var(--e) calc(150ms + var(--i) * 60ms) both; }
+.ld-off .ld-word span { animation: ld-down 0.5s var(--e) calc(var(--i) * 35ms) forwards; }
+.ld-off { opacity: 0; }
 .ld-word span:nth-child(1) { --i: 0; } .ld-word span:nth-child(2) { --i: 1; } .ld-word span:nth-child(3) { --i: 2; }
 .ld-word span:nth-child(4) { --i: 3; } .ld-word span:nth-child(5) { --i: 4; } .ld-word span:nth-child(6) { --i: 5; }
 .ld-word span:nth-child(7) { --i: 6; }
 @keyframes ld-up { from { translate: 0 110%; } to { translate: 0 0; } }
 @keyframes ld-down { from { translate: 0 0; } to { translate: 0 -110%; } }
-html.go .ld-count { animation: fade-out 0.3s linear 1900ms forwards; }
-@keyframes fade-out { to { opacity: 0; } }
-/* Laminas: arrancan juntas y duran de 400 a 900 ms, asi salen una tras otra */
-html.go .ld-strips i { animation: strip-up var(--d) var(--e) 2200ms forwards; }
-.ld-strips i:nth-child(1) { --d: 400ms; } .ld-strips i:nth-child(2) { --d: 500ms; } .ld-strips i:nth-child(3) { --d: 600ms; }
-.ld-strips i:nth-child(4) { --d: 700ms; } .ld-strips i:nth-child(5) { --d: 800ms; } .ld-strips i:nth-child(6) { --d: 900ms; }
-@keyframes strip-up { to { translate: 0 -101%; } }
-html.go .loader { animation: gone 0s linear 3150ms forwards; }
-.loader { animation: gone 0s linear 6s forwards; } /* seguro por si el script no arranca */
 @keyframes gone { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .ld-word span { translate: none; } .ld-on .ld-word span, .ld-off .ld-word span { animation: none; } }
 
 /* ---------- Entrada de la portada ---------- */
 html.js:not(.go) .hn span { translate: 0 110%; }
@@ -382,7 +348,6 @@ html.go .hero-kicker, html.go .hero-hint { animation: up 0.9s var(--e) calc(var(
   .hero-role { font-size: 13.5px; margin-bottom: 12px; }
   .btn { padding: 12px 18px; font-size: 14px; }
   .hero-hint { display: none; }
-  .ld-cards { width: calc(34vw / var(--k, 1)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -419,6 +384,11 @@ html.entrada-hecha .hero-halo { animation: halo 7s ease-in-out infinite alternat
   will-change: rotate;
 }
 @keyframes hc-beam { to { rotate: 1turn; } }
+/* el cometa se enciende al aterrizar: girando dentro de cuatro tarjetas recortadas que vuelan, costaba
+   la mitad de los fotogramas de la entrada */
+html.js:not(.entrada-hecha) .orbit .hc-beam { display: none; }
+html.entrada-hecha .orbit .hc-beam { animation: hc-beam 4.4s linear infinite, hc-enciende 0.6s ease-out; animation-delay: calc(var(--i, 0) * -1.1s), 0s; }
+@keyframes hc-enciende { from { opacity: 0; } }
 /* resplandor que acompana la cabeza del cometa y se derrama hacia dentro: un degradado radial ya
    pintado, en una capa del mismo tamano que gira igual, encima de la tapa y debajo del contenido */
 .hc-beam.hc-halo { z-index: 1; background: none; }

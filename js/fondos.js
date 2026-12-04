@@ -339,6 +339,13 @@ function tramos({ tira, reduce }) {
   items.forEach((it, k) => {
     it.antesMuro = !!items[k + 1]?.muro && items[k + 1].n === it.n + 1;
     it.trasMuro = !!items[k - 1]?.muro && items[k - 1].n === it.n - 1;
+    // entre dos muros seguidos (02 y 03, 03 y 04, 04 y 05) la frontera se funde: el de abajo empieza E px
+    // antes y aparece con un degradado, y el de arriba se alarga E px y se desvanece en la misma franja
+    // (fundido cruzado: los muros pintan al 90 %, y un borde opaco debajo se veria como una linea)
+    it.funde = it.muro && it.trasMuro && items[k - 1].muro;
+    it.alarga = it.muro && it.antesMuro;
+    if (it.funde) it.capa.classList.add('funde');
+    if (it.alarga) it.capa.classList.add('alarga');
   });
   tira.prepend(frag);
 
@@ -382,9 +389,11 @@ function tramos({ tira, reduce }) {
   // capa nueva aparece encima con un fundido de opacidad (sin escala ni desplazamiento: el fondo no se mueve) a lo largo
   // de 2F px de scroll centrados en el borde; la anterior sigue entera debajo, asi nunca se ve negro.
   // Antes las capas se movian con la tira y llevaban mascara: el scroll recomponia toda la pantalla.
-  let F = 0, fin = 0;
+  let F = 0, fin = 0, E = 0;
   const colocar = () => {
     F = Math.round(H * 0.3);
+    E = Math.round(H * 0.16);
+    tira.style.setProperty('--funde', `${2 * E}px`);
     const u = scrs[scrs.length - 1];
     fin = u.offsetTop + u.offsetHeight;
     for (const it of items) {
@@ -397,11 +406,13 @@ function tramos({ tira, reduce }) {
   };
   // el muro mide lo que el tramo: mismas columnas que una pantalla y tantas filas como pantallas tenga
   const medirMuro = it => {
+    it.top = it.a - (it.funde ? E : 0);
+    it.bot = it.b + (it.alarga ? E : 0);
     if (it.vid) {
       // el video cubre rec.s pantallas: cada pantalla del dibujo mide lo que la ventana
-      it.vid.style.height = `${Math.max(it.rec.s, (it.b - it.a) / H) * H}px`;
-      it.capa.style.top = `${it.a}px`;
-      it.capa.style.height = `${it.b - it.a}px`;
+      it.vid.style.height = `${Math.max(it.rec.s * H, it.bot - it.top)}px`;
+      it.capa.style.top = `${it.top}px`;
+      it.capa.style.height = `${it.bot - it.top}px`;
       return;
     }
     const filas = Math.max(rows, Math.round((rows * (it.b - it.a)) / H));
@@ -412,8 +423,8 @@ function tramos({ tira, reduce }) {
       it.img = it.g.createImageData(cols, filas);
       it.drawn = false;
     }
-    it.capa.style.top = `${it.a}px`;
-    it.capa.style.height = `${it.b - it.a}px`;
+    it.capa.style.top = `${it.top}px`;
+    it.capa.style.height = `${it.bot - it.top}px`;
   };
   const poner = (it, al) => {
     it.al = al;
@@ -435,8 +446,9 @@ function tramos({ tira, reduce }) {
     let tapada = false;
     for (const it of items) {
       if (!it.muro) continue;
-      if (it.a <= st && it.b >= st + H) tapada = true;
-      poner(it, it.a < st + H && it.b > st ? 1 : 0);
+      // con la frontera fundida, la parte opaca empieza E px por debajo del borde
+      if (it.a + (it.funde ? E : 0) <= st && it.b >= st + H) tapada = true;
+      poner(it, it.top < st + H && it.bot > st ? 1 : 0);
       if (it.vid) gestionar(it);
     }
     // de arriba (la ultima del DOM, que se pinta encima) hacia abajo: lo que queda bajo una capa opaca se oculta

@@ -3,11 +3,16 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-export function portada({ reduce }) {
+// La entrada espera a que se vaya la pantalla de carga (js/carga.js): asi el retrato ya esta descargado
+export function portada(o) {
+  (window.__carga || Promise.resolve()).then(() => portadaYa(o));
+}
+
+function portadaYa({ reduce }) {
   const root = document.documentElement;
   const hero = $('.hero');
   if (!hero) return;
-  const T = root.classList.contains('quick') ? 0 : 2300;
+  const T = root.classList.contains('quick') ? 0 : 300;
 
   // Letras del nombre, cada una dentro de su mascara
   const hn = $('.hn');
@@ -21,7 +26,7 @@ export function portada({ reduce }) {
   const ua = navigator.userAgent;
   const safari = /safari/i.test(ua) && !/chrome|chromium|android|crios|fxios|edg/i.test(ua);
   if (video) video.loop = false;
-  if (video && (reduce.matches || safari || !video.canPlayType('video/webm; codecs="vp9"'))) {
+  if (video && (reduce.matches || safari || video.dataset.lento || !video.canPlayType('video/webm; codecs="vp9"'))) {
     const img = new Image();
     img.src = video.getAttribute('poster');
     img.alt = '';
@@ -32,24 +37,14 @@ export function portada({ reduce }) {
     // se descarga ya, pero arranca cuando se levanta la carga: asi no se pierde el principio del gesto
     // (sin load(): reiniciaba la seleccion de recurso y el video se descargaba dos veces enteras)
     video.preload = 'auto';
-    video.addEventListener('play', () => (video.dataset.vez = 'reproduciendo'), { once: true });
+    // el video ya trae el desvanecido de abajo en su transparencia: la mascara CSS solo hace falta para
+    // el cartel; mantenerla sobre el video en movimiento la recalculaba en cada fotograma
+    video.addEventListener('play', () => { video.dataset.vez = 'reproduciendo'; video.classList.add('suena'); }, { once: true });
     // al terminar se queda en el ultimo fotograma: nada vuelve a llamar a play()
     video.addEventListener('ended', () => {
       video.dataset.vez = 'hecho';
       video.pause();
     });
-  }
-
-  // Contador de la carga, de 0 a 100
-  const count = $('.ld-count b');
-  if (count && T) {
-    const t0 = performance.now();
-    const step = now => {
-      const k = Math.min(1, (now - t0) / 1600);
-      count.textContent = Math.round(100 * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
   }
 
   requestAnimationFrame(() => root.classList.add('go'));
@@ -67,7 +62,8 @@ export function portada({ reduce }) {
   };
 
   // Retrato: velocidad normal durante la entrada; ya colocado, baja a camara lenta
-  // (el video va a 48 fps con fotogramas intermedios, asi a 0,45x sigue fluido)
+  // (el video va a 24 fps durante la entrada, que es lo que el procesador decodifica mientras vuelan
+  // las tarjetas, y a 48 fps desde el segundo 3,8: el tramo lento sigue fluido a 0,45x)
   const t0 = performance.now();
   const SLOW_AT = T + 4000;
   const hv = video;
@@ -158,12 +154,15 @@ export function portada({ reduce }) {
     shades[i].style.opacity = shade.toFixed(3);
     if (z !== zs[i]) c.style.zIndex = zs[i] = z;
   };
+  // el retrato se mide una sola vez por fotograma y antes de escribir estilos: medirlo por tarjeta,
+  // entre escrituras, obligaba a recalcular el diseno cuatro veces por fotograma y el vuelo daba tirones
+  const medirMe = now => {
+    if (meBox && now >= introEnd) return;
+    const mr = me?.getBoundingClientRect();
+    const hr = hero.getBoundingClientRect();
+    meBox = mr && { x: (mr.left - hr.left) / Z, y: (mr.top - hr.top) / Z, w: mr.width / Z, h: mr.height / Z };
+  };
   const orbitAt = i => {
-    if (!meBox || performance.now() < introEnd) {
-      const mr = me?.getBoundingClientRect();
-      const hr = hero.getBoundingClientRect();
-      meBox = mr && { x: (mr.left - hr.left) / Z, y: (mr.top - hr.top) / Z, w: mr.width / Z, h: mr.height / Z };
-    }
     const r = meBox;
     const ok = r && r.w > 0;
     const rx = Math.min(W * 0.24, 360);
@@ -187,6 +186,7 @@ export function portada({ reduce }) {
     flat = false;
     const t = now - t0;
     if (!slots) slots = layout();
+    medirMe(now);
     items.forEach((c, i) => {
       const g = slots[i];
       if (reduce.matches) return put(i, g.x, g.y, g.s, 0, '4');

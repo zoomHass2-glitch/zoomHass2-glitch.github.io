@@ -5,6 +5,7 @@ import { DRIBBBLE, YT } from './data.js';
 import { fillYT } from './yt.js';
 import { usar, demoVideo } from './demo-video.js';
 import { tituloDiseno } from './titulos.js';
+import { arcoGaleria } from './arco.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -556,7 +557,13 @@ export function muroPiezas(wall, cat) {
   wall.innerHTML = cols.map((c, k) => `<ul class="id-col" style="--k:${k}">${c.map(d => pieza(d)).join('')}${c.map(d => pieza(d, true)).join('')}</ul>`).join('');
   wall.querySelectorAll('img').forEach(img => img.addEventListener('error', () => img.closest('li').remove(), { once: true }));
 }
-const identidades = root => muroPiezas(root.querySelector('.id-wall'), 'identidad');
+// en escritorio con WebGL2 la tira curva (arco.js); si no, el muro de columnas
+const identidades = root => {
+  const wall = root.querySelector('.id-wall');
+  if (!wall) return;
+  const ids = DRIBBBLE.filter(d => d.cat === 'identidad').map(d => ({ img: d.img.replace(/resize=\d+x\d+/, 'resize=1600x1200'), alt: d.title.split(/ [-:|] | for /)[0] }));
+  if (!arcoGaleria(wall, ids)) muroPiezas(wall, 'identidad');
+};
 
 // 2.1 grabado: la misma secuencia como video en bucle (herramientas/grabar/ventana21.cjs). El boton
 // Repetir se queda vivo encima y vuelve al principio del video

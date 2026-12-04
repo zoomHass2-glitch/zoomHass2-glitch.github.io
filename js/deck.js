@@ -601,8 +601,9 @@ export function deck({ bg, reduce, ensure }) {
       programar();
     };
     const programar = () => { if (!pendiente) pendiente = ocioso(siguiente, { timeout: 3000 }); };
-    addEventListener('load', () => setTimeout(programar, 1500), { once: true });
-    if (document.readyState === 'complete') setTimeout(programar, 1500);
+    // empieza cuando termina la entrada de la portada (el cargador se va y las tarjetas vuelan unos 5 s):
+    // cada encaje bloquea el hilo decenas de milisegundos y, si coincidia con el vuelo, lo trababa
+    (window.__carga || Promise.resolve()).then(() => setTimeout(programar, document.documentElement.classList.contains('quick') ? 1500 : 5600));
     addEventListener('resize', () => setTimeout(programar, 800));
   }
 

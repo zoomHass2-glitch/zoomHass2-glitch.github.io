@@ -8,6 +8,7 @@ import { deck as makeDeck } from './deck.js';
 import { dibujos } from './dibujos.js';
 import { fondos } from './fondos.js';
 import { letras } from './letras.js';
+import { menuLateral } from './menu.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -55,6 +56,12 @@ if (liquid) {
   sync();
 }
 const deck = makeDeck({ bg, reduce, ensure });
+menuLateral();
+// robot de la portada: despues de la intro y con el navegador libre, para no frenar la entrada
+(window.__carga || Promise.resolve()).then(() => setTimeout(() => {
+  const ir = () => import('./arco.js').then(m => m.robotSpline(document.querySelector('#hub')));
+  'requestIdleCallback' in window ? requestIdleCallback(ir, { timeout: 3000 }) : ir();
+}, document.documentElement.classList.contains('quick') ? 1200 : 5000));
 // cada pantalla con su propio fondo calculado (js/fondos.js)
 fondos({ reduce });
 // titulos con brillo por letra y barrido en cursiva (js/letras.js)
@@ -96,7 +103,9 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
   // la que tiene el raton encima. Solo transform y opacidad.
   const LUNGE_AT = 7000, LUNGE_EVERY = 2600, UP = 180, HOLD = 300, BACK = 900, LUNGE_Z = 110;
   // cuenta desde ahora (portada() arranca justo despues) y tras el vuelo de entrada, mas corto con .quick
-  let lungeI = -1, lungeT = 0, nextLunge = performance.now() + (document.documentElement.classList.contains('quick') ? LUNGE_AT - 2300 : LUNGE_AT) + 600;
+  let lungeI = -1, lungeT = 0, nextLunge = Infinity;
+  // la entrada arranca cuando se va la carga (js/carga.js), con 300 ms de margen o ninguno con .quick
+  (window.__carga || Promise.resolve()).then(() => (nextLunge = performance.now() + (document.documentElement.classList.contains('quick') ? LUNGE_AT - 2300 : LUNGE_AT - 2000) + 600));
   const lunge = (s, e) => {
     // e: 0 quieta, 1 en lo mas cerca
     s.hit = e;

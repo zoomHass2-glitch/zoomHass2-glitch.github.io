@@ -176,9 +176,9 @@ svg use { pointer-events: none; }
   --my: 50%;
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto 1fr;
   gap: 6px;
-  min-height: 330px;
+  min-height: 230px;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -231,7 +231,7 @@ svg use { pointer-events: none; }
   will-change: translate, opacity;
 }
 .hub-card:hover .hc-glare { opacity: 0.15; }
-.hc-anim { position: relative; align-self: center; height: 96px; margin: 10px 0; transform: translateZ(30px); }
+.hc-anim { position: relative; align-self: center; height: 120px; margin: 10px 0; transform: translateZ(30px); }
 
 /* dibujos de las tarjetas: un canvas por tarjeta, los pinta js/dibujos.js */
 .hc-anim canvas { display: block; width: 100%; height: 100%; will-change: transform; } /* capa propia: repintarlo no repinta la tarjeta */
@@ -240,10 +240,10 @@ svg use { pointer-events: none; }
   .hc-title { font-size: 26px; }
   .hc-sub { font-size: 13px; }
 }
-@media (max-width: 1100px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hub-card { min-height: 280px; } }
+@media (max-width: 1100px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hub-card { min-height: 200px; } }
 @media (max-width: 560px) {
   .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .hub-card { min-height: 210px; padding: 14px; border-radius: 18px; }
+  .hub-card { min-height: 150px; padding: 14px; border-radius: 18px; }
   .hc-anim { height: 60px; margin: 4px 0; }
   .hc-title { font-size: 21px; }
   .hc-sub { font-size: 12px; }
@@ -1629,6 +1629,10 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .foot-links a:hover { padding-left: 14px; color: var(--accent); }
 .foot-links a:hover svg { rotate: 45deg; }
 .legal { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); font-size: 12.5px; color: var(--ink-3); }
+.foot-ig { max-width: var(--maxw); margin: 14px auto 0; padding: 0 var(--gutter); font-size: 15px; font-weight: 600; letter-spacing: 0.01em; }
+.foot-ig a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2, var(--ink)); text-decoration: none; }
+.foot-ig a:hover { color: var(--ink); }
+.foot-ig svg { width: 18px; height: 18px; }
 @media (max-width: 860px) { .foot-main { grid-template-columns: 1fr; } .foot-links a { grid-template-columns: 90px 1fr auto; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2046,6 +2050,10 @@ html.deck .fondo-tramo { display: block; position: fixed; inset: 0; z-index: -2;
 html.deck .fondo-vista { position: absolute; inset: 0; overflow: hidden; }
 /* muro (seccion 02): va dentro de la tira con el alto de su tramo y se desplaza con el contenido, por encima de las capas fijas */
 html.deck .fondo-tramo.fondo-muro { position: absolute; inset: auto 0; z-index: -1; }
+html.deck .fondo-tramo.fondo-muro.funde { --m: linear-gradient(#0000, #000 var(--funde, 240px)); }
+html.deck .fondo-tramo.fondo-muro.alarga { --m: linear-gradient(#000 calc(100% - var(--funde, 240px)), #0000); }
+html.deck .fondo-tramo.fondo-muro.funde.alarga { --m: linear-gradient(#0000, #000 var(--funde, 240px), #000 calc(100% - var(--funde, 240px)), #0000); }
+html.deck .fondo-tramo.fondo-muro:is(.funde, .alarga) { -webkit-mask-image: var(--m); mask-image: var(--m); }
 /* muro grabado: video alto, arriba del tramo, estirado al ancho (el alto lo pone fondos.js) */
 html.deck .fondo-muro .fondo-vista > video { object-fit: fill; }
 html.deck .fondo-vista > :is(canvas, video) { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
@@ -2251,7 +2259,7 @@ html.deck .tira .scr[data-zona] > .scr-in { border-bottom: 0; }
    detras de sus pantallas recortadas */
 html.deck .tira .scr[data-est] { height: 157svh; padding: 0; }
 html.deck .tira .scr[data-est] > .scr-in { display: none; }
-.est-escena { position: relative; flex: 1 1 auto; overflow: hidden; contain: layout paint; }
+.est-escena { position: relative; flex: 1 1 auto; overflow: hidden; contain: layout paint; -webkit-mask-image: linear-gradient(#0000, #000 14%, #000 86%, #0000); mask-image: linear-gradient(#0000, #000 14%, #000 86%, #0000); }
 .est-lienzo { position: absolute; left: 0; top: 0; width: 1800px; height: 1600px; transform-origin: 0 0; }
 .est-v { position: absolute; left: 0; top: 0; transform-origin: 0 0; object-fit: cover; background: #05070d; display: block; }
 .est-img { position: absolute; inset: 0; width: 1800px; height: 1600px; pointer-events: none; }
@@ -2277,3 +2285,46 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
   html.deck .tira .scr[data-pegar] + .scr .bb-note { display: none; }
   html.deck .tira .scr[data-pegar] + .scr[data-lay="foot"] .block-head { margin-top: 10px; }
 }
+
+/* ---------- Galeria curva de identidades, solo escritorio (js/arco.js) ---------- */
+.id-wall.arc { display: block; cursor: grab; touch-action: pan-y; border-radius: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.id-wall.arc.arrastra { cursor: grabbing; }
+.arc-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* robot de Spline en la portada: una ventana pequena abajo, a la derecha de los botones, que solo deja ver
+   cabeza y hombros; el lienzo es mas grande que la ventana y el torso queda fuera */
+.arc-robot { position: absolute; left: calc(var(--gutter) + 420px); bottom: 0; z-index: 5; width: 180px; aspect-ratio: 1 / 0.82; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.9s ease; }
+.arc-robot.listo { opacity: 1; pointer-events: auto; }
+.arc-robot > div { position: absolute; left: -37%; top: -22%; width: 174%; aspect-ratio: 1; }
+.arc-robot canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- Menu lateral de escritorio (js/menu.js) ----------
+   Sin blur ni mezcla (sin GPU): una franja oscura opaca que entra desde la izquierda */
+.menu-lado { position: fixed; z-index: 60; inset: 0 auto 0 0; display: flex; align-items: center; width: min(560px, 44vw); padding: 0 clamp(28px, 3vw, 52px); background: linear-gradient(90deg, rgb(8 8 12 / 0.97) 70%, rgb(8 8 12 / 0)); translate: -100% 0; opacity: 0; visibility: hidden; transition: translate 0.45s var(--ease-out), opacity 0.3s ease, visibility 0s linear 0.45s; }
+.menu-lado.abierto { translate: 0 0; opacity: 1; visibility: visible; transition: translate 0.45s var(--ease-out), opacity 0.2s ease, visibility 0s; }
+.menu-lado ul { display: grid; gap: clamp(8px, 2svh, 22px); margin: 0; padding: 0; list-style: none; }
+.menu-lado a { display: block; font-family: var(--f-display); font-weight: 800; font-size: clamp(26px, min(3.4vw, 6.2svh), 50px); line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; transition: color 0.2s ease, translate 0.3s var(--ease-out); }
+/* el menu toma el color de cada seccion y se tine con la seccion en la que esta el visitante */
+.menu-lado { background: radial-gradient(70% 60% at 0% 50%, color-mix(in oklch, var(--accent) 16%, transparent), transparent 70%), linear-gradient(90deg, rgb(8 8 12 / 0.97) 70%, rgb(8 8 12 / 0)); }
+.menu-lado li:nth-child(1) { --mc: var(--c-design-2); }
+.menu-lado li:nth-child(2) { --mc: var(--c-video-2); }
+.menu-lado li:nth-child(3) { --mc: var(--c-auto); }
+.menu-lado li:nth-child(4) { --mc: var(--c-web); }
+.menu-lado li:nth-child(5) { --mc: var(--c-design); }
+.menu-lado a[aria-current] { color: var(--mc); }
+.menu-lado ul:is(:hover, :focus-within) a { color: rgb(244 241 234 / 0.28); }
+.menu-lado ul a:is(:hover, :focus-visible) { color: var(--mc); translate: 10px 0; outline: none; }
+/* en curva: cada entrada se sienta en un arco que sale hacia la derecha (radio R, 20 grados entre entradas);
+   la del centro va mas adelante y las de los extremos se retrasan; el texto va siempre recto */
+.menu-lado ul { --R: clamp(260px, 26vw, 420px); }
+.menu-lado li { --k: 0; transform-origin: 0 50%; transform: translateX(calc(var(--R) * (cos(calc(var(--k) * 20deg)) - 1) + var(--R) * 0.24)); opacity: 0; translate: -18px 0; transition: opacity 0.3s ease, translate 0.4s var(--ease-out); }
+.menu-lado li:nth-child(1) { --k: -2; }
+.menu-lado li:nth-child(2) { --k: -1; }
+.menu-lado li:nth-child(4) { --k: 1; }
+.menu-lado li:nth-child(5) { --k: 2; }
+.menu-lado.abierto li { opacity: 1; translate: 0 0; }
+.menu-lado.abierto li:nth-child(2) { transition-delay: 0.04s; }
+.menu-lado.abierto li:nth-child(3) { transition-delay: 0.08s; }
+.menu-lado.abierto li:nth-child(4) { transition-delay: 0.12s; }
+.menu-lado.abierto li:nth-child(5) { transition-delay: 0.16s; }
+@media (prefers-reduced-motion: reduce) { .menu-lado, .menu-lado li, .menu-lado a { transition: none; } }
