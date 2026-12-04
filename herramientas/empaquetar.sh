@@ -1,0 +1,16 @@
+#!/bin/sh
+# Empaqueta el JS y el CSS de la web en app/ (lo que carga index.html).
+# El codigo fuente sigue en js/ y css/: se edita alli y se vuelve a ejecutar esto antes de publicar.
+# - JS: main.js y todo lo que importa en un archivo de entrada, y cada seccion (import() dinamico) en su
+#   propio trozo con lo que comparte aparte. Antes el navegador descubria 44 archivos en siete viajes seguidos.
+# - app/ esta a la misma profundidad que js/ y css/: las rutas relativas (../assets/...) siguen valiendo.
+# - carga.js y orbe-worker.js son scripts clasicos: solo se minifican.
+set -e
+cd "$(dirname "$0")/.."
+rm -rf app
+npx -y esbuild@0.28.2 js/main.js --bundle --splitting --format=esm --minify --target=es2020 \
+  --outdir=app --chunk-names=c-[hash] --external:../assets/* --log-level=warning
+npx -y esbuild@0.28.2 js/carga.js js/orbe-worker.js --minify --target=es2017 --outdir=app --log-level=warning
+npx -y esbuild@0.28.2 css/style.css css/portada.css css/n8n.css css/flow.css --minify --loader:.css=css \
+  --outdir=app --log-level=warning
+ls -la app

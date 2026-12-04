@@ -16,7 +16,7 @@ export function ytCard(v) {
   const li = document.createElement('li');
   li.innerHTML = `
     <button type="button" class="yt-card" aria-label="Ver ${esc(v.title)}, de ${esc(v.channel)}">
-      <span class="yt-thumb"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><span class="pl">${PLAY}</span><span class="dur">${fmtDur(v.dur)}</span></span>
+      <span class="yt-thumb"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" srcset="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${v.id}/hqdefault.jpg 480w" sizes="auto, 320px" alt="" loading="lazy" decoding="async" width="320" height="180"><span class="pl">${PLAY}</span><span class="dur">${fmtDur(v.dur)}</span></span>
       ${v.tag ? `<span class="yt-tag" data-t="${esc(v.tag)}">${esc(v.tag)}</span>` : ''}
       <b>${esc(v.title)}</b>
       <small>${esc(v.channel)}</small>

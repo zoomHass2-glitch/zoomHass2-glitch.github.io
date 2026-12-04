@@ -555,7 +555,9 @@ export function muroPiezas(wall, cat) {
   if (!wall) return;
   // pixeles reales de una pieza: un 31 % del ancho en escritorio y un 46 % en movil, por la densidad de pantalla
   const ancho = (innerWidth < 760 ? 0.46 : 0.31) * innerWidth * (devicePixelRatio || 1);
-  const ids = DRIBBBLE.filter(d => d.cat === cat).map(d => ({ ...d, img: d.img.replace(/resize=\d+x\d+/, ancho > 900 ? 'resize=1200x900' : 'resize=800x600') }));
+  // pedir 800 px para una pieza de 380 obligaba a reducirla al pintar (lo mas caro sin grafica)
+  const paso = [400, 480, 640, 800, 1200].find(w => w >= ancho * 0.95) || 1200;
+  const ids = DRIBBBLE.filter(d => d.cat === cat).map(d => ({ ...d, img: d.img.replace(/resize=\d+x\d+/, `resize=${paso}x${paso * 3 / 4}`) }));
   const cols = [[], [], []];
   ids.forEach((d, i) => cols[i % 3].push(d));
   const pieza = (d, rep) => `<li${rep ? ' aria-hidden="true"' : ''}><img src="${esc(d.img)}" alt="${rep ? '' : esc(d.title.split(/ [-:|] | for /)[0])}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="800" height="600"></li>`;

@@ -317,7 +317,7 @@ function catalogo(root) {
   fl.innerHTML = GRUPOS.map((x, i) => `<button class="ct-f" type="button" aria-pressed="${i === 0}" data-g="${x.g}"><span>${x.name}</span><small>${x.ids ? x.ids.length : CASOS.length}</small></button>`).join('');
   grid.innerHTML = CASOS.map(c => `<li class="ct-card" data-g="${grupoDe(c.id)}">
     <button class="ct-open" type="button" data-id="${c.id}" aria-haspopup="dialog">
-      <span class="ct-img"><img src="assets/img/auto/n8n-${c.id}.webp" alt="" width="900" height="563" decoding="async"></span>
+      <span class="ct-img"><img src="assets/img/auto/n8n-${c.id}-480.webp" srcset="assets/img/auto/n8n-${c.id}-480.webp 480w, assets/img/auto/n8n-${c.id}.webp 900w" sizes="auto, 340px" loading="lazy" alt="" width="900" height="563" decoding="async"></span>
       <span class="ct-txt">
         <span class="ct-area">${GRUPOS.find(x => x.g === grupoDe(c.id)).name}</span>
         <b>${c.sol}</b>

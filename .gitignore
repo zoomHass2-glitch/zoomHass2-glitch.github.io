@@ -4,7 +4,8 @@ bak-auto/
 bak-videos/
 capturas/
 revision/
-herramientas/
+herramientas/*
+!herramientas/empaquetar.sh
 node_modules/
 revisar.json
 variaciones.html

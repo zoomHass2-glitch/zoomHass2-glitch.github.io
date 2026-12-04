@@ -343,9 +343,18 @@ function barrido(el) {
     };
     raf = requestAnimationFrame(tick);
   };
+  // modo ligero: sin barrido ni marcas, pero la palabra sigue cambiando de tipografia con su propio reloj
+  // (son unas diez letras con transform y opacity: no cuesta pintado)
+  const morfar = morfos.length ? () => {
+    parar();
+    vivo = true;
+    morfI = setInterval(() => morfos.forEach(m => m.siguiente()), 1400);
+  } : null;
   final();
-  return { el, medir, arrancar, parar };
+  return { el, medir, arrancar, parar, morfar };
 }
+
+const sinMov = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function letras({ reduce }) {
   const items = [
@@ -383,6 +392,7 @@ export function letras({ reduce }) {
       for (const i of its) {
         i.parar();
         if (on && !reduce.matches) { i.arrancar(!vistos.has(i)); vistos.add(i); }
+        else if (on && i.morfar && !sinMov.matches) i.morfar();
       }
     }
   };

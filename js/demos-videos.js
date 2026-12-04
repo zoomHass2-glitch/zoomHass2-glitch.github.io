@@ -127,8 +127,8 @@ export const DEMOS = {
     "d": {
       "src": "assets/video/demos/cinta-d.webm",
       "ancho": 1440,
-      "alto": 448,
-      "segundos": 55.77
+      "alto": 434,
+      "segundos": 53.87
     },
     "t": {
       "src": "assets/video/demos/cinta-t.webm",
@@ -139,7 +139,7 @@ export const DEMOS = {
     "m": {
       "src": "assets/video/demos/cinta-m.webm",
       "ancho": 390,
-      "alto": 449,
+      "alto": 468,
       "segundos": 40.13
     }
   },
