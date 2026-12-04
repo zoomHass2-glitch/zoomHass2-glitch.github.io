@@ -6,6 +6,7 @@ import { fillYT } from './yt.js';
 import { usar, demoVideo } from './demo-video.js';
 import { tituloDiseno } from './titulos.js';
 import { arcoGaleria } from './arco.js';
+import { alAcercarse } from './cerca.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -529,6 +530,8 @@ function process(root) {
     }),
   );
   mark(1);
+  // el video del proceso empieza a bajar dos pantallas antes de verse
+  alAcercarse(root.querySelector('.process'), () => { if (video.preload === 'none') { video.preload = 'auto'; video.currentTime = PROC[0][0]; } });
   new IntersectionObserver(
     ([e]) => {
       visible = e.isIntersecting;

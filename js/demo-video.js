@@ -4,6 +4,7 @@
 // ?vivo (o ?grabar) vuelve a las animaciones en vivo; con movimiento reducido tambien se quedan en vivo
 // (alli ya se muestran quietas).
 import { DEMOS } from './demos-videos.js';
+import { alAcercarse, raizScroll } from './cerca.js';
 
 export const VIVO = /[?&](vivo|grabar)/.test(location.search);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,7 +69,7 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
   if (porProporcion) new ResizeObserver(() => poner()).observe(el);
   document.addEventListener('visibilitychange', sync);
   // se precarga una pantalla antes de verse
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && !cargado) { cargado = true; v.preload = 'auto'; poner(); } }, { rootMargin: '100% 0px' }).observe(observar);
+  alAcercarse(observar, () => { if (!cargado) { cargado = true; v.preload = 'auto'; poner(); } }, 2.5);
   new IntersectionObserver(([e]) => { viendo = e.isIntersecting; sync(); }, { threshold: 0.2 }).observe(observar);
   return {
     video: v,

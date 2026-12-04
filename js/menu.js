@@ -36,10 +36,15 @@ export function menuLateral() {
       nav.classList.remove('abierto');
     }, espera);
   };
-  // borde sensible: 28 px a la izquierda de la ventana
+  // borde sensible a la izquierda de la ventana: 28 px de pantalla; con zoom alejado (--k mayor que 1) crece
+  // en px CSS. Se mide al cambiar la ventana, no en cada movimiento del raton
+  let borde = 28;
+  const medirBorde = () => { borde = 28 * (parseFloat(getComputedStyle(html).getPropertyValue('--k')) || 1); };
+  medirBorde();
+  addEventListener('resize', medirBorde, { passive: true });
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    if (e.clientX <= 28) abre();
+    if (e.clientX <= borde) abre();
   }, { passive: true });
   nav.addEventListener('pointerenter', abre);
   nav.addEventListener('pointerleave', () => cierra(260));

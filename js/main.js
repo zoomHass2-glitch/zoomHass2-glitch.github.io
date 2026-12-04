@@ -57,6 +57,24 @@ if (liquid) {
 }
 const deck = makeDeck({ bg, reduce, ensure });
 menuLateral();
+// Vigilante: un segundo despues de quitarse la carga mide tres segundos de fotogramas. Si la mediana pasa de
+// 50 ms (menos de 20 fps, como en un televisor), activa el modo ligero y avisa (el robot 3D se apaga)
+(window.__carga || Promise.resolve()).then(() => setTimeout(() => {
+  const html = document.documentElement;
+  if (html.classList.contains('ligero') || document.hidden) return;
+  const t = [];
+  let prev = performance.now();
+  const fin = prev + 3000;
+  const medir = now => {
+    t.push(now - prev);
+    prev = now;
+    if (now < fin) return requestAnimationFrame(medir);
+    if (document.hidden || t.length < 5) return;
+    t.sort((a, b) => a - b);
+    if (t[t.length >> 1] > 50) { html.classList.add('ligero'); dispatchEvent(new Event('ligero')); }
+  };
+  requestAnimationFrame(medir);
+}, 1000));
 // robot de la portada: despues de la intro y con el navegador libre, para no frenar la entrada
 (window.__carga || Promise.resolve()).then(() => setTimeout(() => {
   const ir = () => import('./arco.js').then(m => m.robotSpline(document.querySelector('#hub')));

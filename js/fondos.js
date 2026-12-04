@@ -438,7 +438,8 @@ function tramos({ tira, reduce }) {
   const rampa = v => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
   let st = tira.scrollTop;
   // la que llega en menos de una pantalla se prepara antes para que aparezca ya hecha
-  const cerca = it => it.al === 0 && it.a - F < st + H * 1.5 && it.b + F > st - H;
+  // el video de fondo empieza a bajar con dos pantallas y media de antelacion (con 1,5 llegaba tarde)
+  const cerca = it => it.al === 0 && it.a - F < st + H * 2.5 && it.b + F > st - H;
   const mezclar = () => {
     const y = st + H / 2;
     // los muros van con el contenido, opacos y por encima de todas las capas fijas (las secciones 02 y 04

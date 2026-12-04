@@ -2148,7 +2148,7 @@ html.deck .tira .scr[data-corto] + .scr > .scr-in { margin-block: 0 auto; }
 
 /* ---------- 04 cabecera: la Surface Studio 2 que llena la ventana (js/surface4.js) ----------
    La pantalla mide una ventana mas la zona de scroll; el escenario va pegado arriba y el titulo sube con el scroll */
-html.deck .tira .scr[data-zona] { height: 180svh; padding: 0; }
+html.deck .tira .scr[data-zona] { height: 300svh; padding: 0; }
 html.deck .tira .scr[data-zona] > .scr-in {
   margin: -100svh 0 0; height: 100svh; flex: none; position: relative; z-index: 0; pointer-events: none;
   padding: calc(var(--k, 1) * clamp(84px, calc(11svh / var(--k, 1)), 112px)) 0 calc(var(--k, 1) * clamp(48px, calc(7svh / var(--k, 1)), 72px)) max(calc(var(--gutter) * var(--k, 1)), calc((100vw - var(--maxw) * var(--k, 1)) / 2));
@@ -2169,7 +2169,7 @@ html.deck .tira .scr[data-zona] > .scr-in > * { pointer-events: auto; }
 header.top .brand { transition: opacity .3s; }
 html.s4-lleno header.top .brand, html.s4-lleno .deck-n { opacity: 0; pointer-events: none; }
 @media (max-width: 760px) {
-  html.deck .tira .scr[data-zona] { height: 160svh; }
+  html.deck .tira .scr[data-zona] { height: 260svh; }
   html.deck .tira .scr[data-zona] > .scr-in { width: 100%; justify-content: flex-start; padding-right: max(calc(var(--gutter) * var(--k, 1)), 16px); }
   .s4-sombra { left: 10%; right: 10%; bottom: 22%; }
 }
@@ -2300,10 +2300,10 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
 
 /* ---------- Menu lateral de escritorio (js/menu.js) ----------
    Sin blur ni mezcla (sin GPU): una franja oscura opaca que entra desde la izquierda */
-.menu-lado { position: fixed; z-index: 60; inset: 0 auto 0 0; display: flex; align-items: center; width: min(560px, 44vw); padding: 0 clamp(28px, 3vw, 52px); background: linear-gradient(90deg, rgb(8 8 12 / 0.97) 70%, rgb(8 8 12 / 0)); translate: -100% 0; opacity: 0; visibility: hidden; transition: translate 0.45s var(--ease-out), opacity 0.3s ease, visibility 0s linear 0.45s; }
+.menu-lado { position: fixed; z-index: 60; inset: 0 auto 0 0; display: flex; align-items: center; width: min(calc(560px * var(--k, 1)), 44vw); padding: 0 clamp(28px, 3vw, calc(52px * var(--k, 1))); background: linear-gradient(90deg, rgb(8 8 12 / 0.97) 70%, rgb(8 8 12 / 0)); translate: -100% 0; opacity: 0; visibility: hidden; transition: translate 0.45s var(--ease-out), opacity 0.3s ease, visibility 0s linear 0.45s; }
 .menu-lado.abierto { translate: 0 0; opacity: 1; visibility: visible; transition: translate 0.45s var(--ease-out), opacity 0.2s ease, visibility 0s; }
-.menu-lado ul { display: grid; gap: clamp(8px, 2svh, 22px); margin: 0; padding: 0; list-style: none; }
-.menu-lado a { display: block; font-family: var(--f-display); font-weight: 800; font-size: clamp(26px, min(3.4vw, 6.2svh), 50px); line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; transition: color 0.2s ease, translate 0.3s var(--ease-out); }
+.menu-lado ul { display: grid; gap: clamp(8px, 2svh, calc(22px * var(--k, 1))); margin: 0; padding: 0; list-style: none; }
+.menu-lado a { display: block; font-family: var(--f-display); font-weight: 800; font-size: clamp(26px, min(3.4vw, 6.2svh), calc(50px * var(--k, 1))); line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; transition: color 0.2s ease, translate 0.3s var(--ease-out); }
 /* el menu toma el color de cada seccion y se tine con la seccion en la que esta el visitante */
 .menu-lado { background: radial-gradient(70% 60% at 0% 50%, color-mix(in oklch, var(--accent) 16%, transparent), transparent 70%), linear-gradient(90deg, rgb(8 8 12 / 0.97) 70%, rgb(8 8 12 / 0)); }
 .menu-lado li:nth-child(1) { --mc: var(--c-design-2); }
@@ -2316,12 +2316,12 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
 .menu-lado ul a:is(:hover, :focus-visible) { color: var(--mc); translate: 10px 0; outline: none; }
 /* en curva: cada entrada se sienta en un arco que sale hacia la derecha (radio R, 20 grados entre entradas);
    la del centro va mas adelante y las de los extremos se retrasan; el texto va siempre recto */
-.menu-lado ul { --R: clamp(260px, 26vw, 420px); }
-.menu-lado li { --k: 0; transform-origin: 0 50%; transform: translateX(calc(var(--R) * (cos(calc(var(--k) * 20deg)) - 1) + var(--R) * 0.24)); opacity: 0; translate: -18px 0; transition: opacity 0.3s ease, translate 0.4s var(--ease-out); }
-.menu-lado li:nth-child(1) { --k: -2; }
-.menu-lado li:nth-child(2) { --k: -1; }
-.menu-lado li:nth-child(4) { --k: 1; }
-.menu-lado li:nth-child(5) { --k: 2; }
+.menu-lado ul { --R: clamp(260px, 26vw, calc(420px * var(--k, 1))); }
+.menu-lado li { --arco: 0; transform-origin: 0 50%; transform: translateX(calc(var(--R) * (cos(calc(var(--arco) * 20deg)) - 1) + var(--R) * 0.24)); opacity: 0; translate: -18px 0; transition: opacity 0.3s ease, translate 0.4s var(--ease-out); }
+.menu-lado li:nth-child(1) { --arco: -2; }
+.menu-lado li:nth-child(2) { --arco: -1; }
+.menu-lado li:nth-child(4) { --arco: 1; }
+.menu-lado li:nth-child(5) { --arco: 2; }
 .menu-lado.abierto li { opacity: 1; translate: 0 0; }
 .menu-lado.abierto li:nth-child(2) { transition-delay: 0.04s; }
 .menu-lado.abierto li:nth-child(3) { transition-delay: 0.08s; }

@@ -69,7 +69,8 @@
   var COL = [0.106, 0.165, 0.62, 0.169, 0.357, 1, 0.478, 0.663, 1, 0.925, 0.953, 1];
 
   var cv = root.querySelector('.ld-orb');
-  var gl = cv && !reduce && cv.getContext('webgl', { premultipliedAlpha: true, antialias: false });
+  // en modo ligero (televisores, equipos justos) el orbe va con el disco CSS de reserva
+  var gl = cv && !reduce && !document.documentElement.classList.contains('ligero') && cv.getContext('webgl', { premultipliedAlpha: true, antialias: false });
   var pinta = null, raf = 0;
   if (gl) {
     var VERT = 'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.0,1.0);}';

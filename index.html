@@ -32,6 +32,27 @@
     d.classList.add('js');
     try { quick = sessionStorage.getItem('visto') === '1'; sessionStorage.setItem('visto', '1'); } catch (e) {}
     if (quick || location.hash.length > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
+    // Modo ligero: televisores, equipos con poca memoria o pocos nucleos y conexiones con ahorro de datos.
+    // Sin robot 3D ni galeria WebGL (js/arco.js); main.js tambien lo activa si la pagina va a menos de ~20 fps.
+    var nv = navigator, cx = nv.connection || {};
+    var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Roku|VIDAA|Hisense|TV Safari|Large Screen|Opera TV/i.test(nv.userAgent || '');
+    // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
+    // fotograma con el robot o la galeria curva. Se pregunta una vez, con un lienzo de 1 px, y se recuerda.
+    window.__glSoft = function () {
+      if (window.__glSoftV != null) return window.__glSoftV;
+      var r = true;
+      try {
+        var g = document.createElement('canvas').getContext('webgl');
+        if (g) {
+          var x = g.getExtension('WEBGL_debug_renderer_info');
+          var n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+          r = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n);
+          var l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
+        }
+      } catch (e) {}
+      return (window.__glSoftV = r);
+    };
+    if (tv || (nv.deviceMemory && nv.deviceMemory < 4) || (nv.hardwareConcurrency && nv.hardwareConcurrency < 4) || cx.saveData || /2g/.test(cx.effectiveType || '') || /[?&]ligero/.test(location.search)) d.classList.add('ligero');
     // Escala de la web segun la ventana, tomando 1280x600 como referencia.
     // --k: solo crece (ventanas grandes o zoom del navegador por debajo del 100 %); con zoom por encima
     //      del 100 % no encoge, para que el texto siga creciendo como espera quien hace zoom.

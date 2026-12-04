@@ -1,3 +1,4 @@
+import { raizScroll } from './cerca.js';
 /* Galeria curva de identidades (solo escritorio con WebGL2).
    Port a JS puro del componente ArcGallery: una tira sin fin de piezas que se hincha en el centro cuando se
    mueve y se aplana al parar. Aqui no lleva textos ni enlaces (las identidades van sin credito en pantalla):
@@ -70,6 +71,8 @@ export function arcoGaleria(wall, items) {
   if (!wall || !items.length) return false;
   const desk = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // sin grafica (WebGL por software) la galeria curva va a pocos fps: se queda el muro de siempre
+  if (document.documentElement.classList.contains('ligero') || window.__glSoft?.()) return false;
   if (!desk || reduced) return false;
   const el = document.createElement('canvas');
   const gl = el.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
@@ -241,7 +244,7 @@ export function arcoGaleria(wall, items) {
       }
     }
     wake();
-  }, { rootMargin: '200px 0px' }).observe(wall);
+  }, { root: raizScroll(wall), rootMargin: '200px 0px' }).observe(wall);
 
   let timer = 0;
   new ResizeObserver(() => {
@@ -315,6 +318,7 @@ export function arcoGaleria(wall, items) {
 export function robotSpline(scr) {
   if (!scr || !matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('ligero') || window.__glSoft?.()) return;
   const caja = document.createElement('div');
   caja.className = 'arc-robot';
   caja.setAttribute('aria-hidden', 'true');
@@ -335,15 +339,29 @@ export function robotSpline(scr) {
       app.setBackgroundColor?.('transparent');
       caja.classList.add('listo');
       if (!viendo) app.stop?.();
+      // con el robot ya girando, dos segundos de fotogramas: si la mediana pasa de 60 ms se quita
+      const t = [];
+      let prev = performance.now();
+      const fin = prev + 2000;
+      const medir = now => {
+        t.push(now - prev); prev = now;
+        if (now < fin) return requestAnimationFrame(medir);
+        t.sort((a, b) => a - b);
+        if (viendo && !document.hidden && t[t.length >> 1] > 60) { app.stop?.(); caja.remove(); }
+      };
+      requestAnimationFrame(medir);
     } catch (e) {
       caja.remove();
     }
   };
+  // si la pagina resulta ir lenta (main.js activa .ligero), el robot se apaga y se quita
+  addEventListener('ligero', () => { app?.stop?.(); viendo = false; caja.remove(); }, { once: true });
   new IntersectionObserver(([e]) => {
+    if (!caja.isConnected) return;
     viendo = e.isIntersecting;
     if (viendo) {
       if (!app) arranca();
       else app.play?.();
     } else app?.stop?.();
-  }, { rootMargin: '300px 0px' }).observe(scr);
+  }, { root: raizScroll(scr), rootMargin: '300px 0px' }).observe(scr);
 }

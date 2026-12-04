@@ -1,6 +1,7 @@
 // Bloque 4.2: estanteria renderizada en Blender (dos baldas inclinadas 7 grados) con siete trabajos de video
 // en sus pantallas, compuesta de antemano en un solo video en bucle (herramientas/grabar/estante.py usa las
 // esquinas de js/estante-quads.js). Sin movimiento de scroll: solo se reproduce mientras se ve.
+import { alAcercarse, raizScroll } from './cerca.js';
 
 const RW = 1800, RH = 1600;
 // proporcion de cada pantalla (ancho / alto) y el video que lleva
@@ -50,7 +51,7 @@ export function estante(bloque, reduce) {
     } else if (!v.paused) v.pause();
   };
   // empieza a cargar un poco antes de llegar, para que ya este en marcha al verse
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && !v.src) { v.src = v.dataset.src; v.preload = 'auto'; } }, { rootMargin: '100% 0px' }).observe(bloque);
+  alAcercarse(bloque, () => { if (!v.src) { v.src = v.dataset.src; v.preload = 'auto'; v.load(); } }, 2.5);
   new IntersectionObserver(([e]) => decidir(e.isIntersecting), { threshold: 0.08 }).observe(bloque);
   reduce.addEventListener?.('change', () => decidir(false));
 }

@@ -5,6 +5,7 @@
 // (3:2, como la pantalla) y se coloca con una homografia sobre las esquinas medidas en cada fotograma.
 import { EDICION } from './edicion-datos.js';
 import { QUADS_S4 } from './surface4-quads.js';
+import { alAcercarse, raizScroll } from './cerca.js';
 
 const RW = 1600, RH = 900, N = 60;
 const PW = 1500, PH = 1000;
@@ -207,7 +208,7 @@ function reproductor(el, reduce) {
   dibujarOnda(el.querySelector('.pr-onda'));
   pintar(0);
   btn.innerHTML = svg(quiere ? ICO.pausa : ICO.play);
-  return { visible: on => { visible = on; decidir(); } };
+  return { visible: on => { visible = on; decidir(); }, cargar };
 }
 
 /* ---------- escenario: fotogramas, homografia y scroll ---------- */
@@ -256,15 +257,22 @@ export function surface4(head, reduce) {
     im.onerror = r;
     im.src = `assets/img/s4/f${String(i).padStart(2, '0')}.webp`;
   });
-  // primero el de la pose y el final, luego el resto de dos en dos para no saturar la red ni el decodificador
-  const cola = [0, N - 1, ...Array.from({ length: N - 2 }, (_, k) => k + 1)];
+  // de grueso a fino: la pose y el final, luego la mitad, los cuartos, los octavos... Asi, aunque falten
+  // fotogramas, el mas cercano cargado nunca esta lejos y la animacion no salta de golpe. Cuatro a la vez.
+  const cola = [0, N - 1];
+  for (let paso = N - 1; paso > 1; paso = Math.ceil(paso / 2)) {
+    for (let k = Math.round(paso / 2); k < N; k += paso) if (!cola.includes(k)) cola.push(k);
+  }
+  for (let k = 0; k < N; k++) if (!cola.includes(k)) cola.push(k);
   let precargado = false;
   const precargar = async () => {
     if (precargado) return;
     precargado = true;
     await Promise.all(cola.slice(0, 2).map(cargar));
     poner(true);
-    for (let k = 2; k < cola.length; k += 2) { await Promise.all(cola.slice(k, k + 2).map(cargar)); poner(true); }
+    let sig = 2;
+    const hilo = async () => { while (sig < cola.length) { await cargar(cola[sig++]); if (vista) poner(true); } };
+    await Promise.all([hilo(), hilo(), hilo(), hilo()]);
   };
 
   const medir = () => {
@@ -404,13 +412,17 @@ export function surface4(head, reduce) {
     const t = vista && cubre && y >= 0 && y <= zonaLarga() + 1;
     if (t !== tapa) { tapa = t; document.documentElement.classList.toggle('s4-lleno', t); }
   }
-  tira?.addEventListener('scroll', () => { if (vista) poner(); tapar(); }, { passive: true });
+  // un repintado por fotograma de pantalla como mucho: en un televisor el scroll dispara mas eventos de los que pinta
+  let rafP = 0;
+  tira?.addEventListener('scroll', () => { if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; if (vista) poner(); tapar(); }); }, { passive: true });
   new IntersectionObserver(([e]) => {
     vista = e.isIntersecting;
     rep.visible(vista);
     if (vista) { precargar(); poner(true); }
     tapar();
-  }, { rootMargin: '50% 0px' }).observe(head);
+  }, { root: raizScroll(head), rootMargin: '50% 0px' }).observe(head);
+  // los 60 fotogramas pesan 1,1 MB: se piden con tres pantallas de antelacion, no al llegar
+  alAcercarse(head, () => { precargar(); rep.cargar(); }, 3);
   new ResizeObserver(() => { medir(); poner(true); }).observe(st);
   medir();
 }

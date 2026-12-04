@@ -5,6 +5,7 @@ import { estante } from './estante.js';
 // tours de propiedades en YouTube.
 import { YT } from './data.js';
 import { fillYT } from './yt.js';
+import { alAcercarse } from './cerca.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const FPS = 30;
@@ -303,6 +304,8 @@ function reels(root) {
     { threshold: 0.45 },
   );
   vids.forEach(v => io.observe(v));
+  // la fuente se pone dos pantallas antes, para que el primer fotograma ya este al verse
+  vids.forEach(v => alAcercarse(v, () => { if (!v.src) { v.preload = 'metadata'; v.src = v.dataset.src; } }));
   return { hide: () => vids.forEach(v => v.pause()) };
 }
 
