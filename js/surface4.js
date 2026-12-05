@@ -389,6 +389,8 @@ export function surface4(head, reduce) {
   addEventListener('wheel', e => {
     // una rueda que no se gestiona aqui cancela el objetivo pendiente: si no, la interpolacion tiraria de
     // vuelta contra el scroll nativo y la pagina quedaria clavada
+    // la rueda sobre el menu lateral es del menu (js/menu.js): mueve su tira, no la pagina
+    if (e.target.closest?.('.menu-lado')) return;
     if (reduce.matches || e.ctrlKey || e.metaKey || !tira || !tira.classList.contains('is-on')) { parar(); return; }
     // un objetivo pendiente que ya salio de la zona se abandona y decide la posicion real: si no, la
     // interpolacion seguiria tirando hacia el y pelearia con la rueda nativa
