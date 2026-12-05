@@ -51,8 +51,12 @@ export function menuLateral() {
   const drag = { down: false, y: 0, off: 0, t: 0, v: 0, movido: 0 };
   const total = N * COPIAS;
 
+  // warp: velocidad suavizada de la tira (paneles por segundo, con signo), la de la rueda, la inercia o el arrastre
+  let vw = 0;
+  const imgs = paneles.map(a => a.querySelector('img'));
   const pintar = () => {
-    const curva = 1 + Math.min(Math.abs(vel), 6) * 0.05;   // se curva un poco mas cuando corre
+    const w = clamp(vw / 6, -1, 1);                       // -1..1: cuanto se deforma la tira
+    const curva = 1 + Math.abs(w) * 0.55;                  // corriendo se curva mas (como la galeria de arriba)
     for (let k = 0; k < total; k++) {
       // posicion del panel respecto al centro, en paneles, dentro de [-total/2, total/2)
       let p = ((k - off) % total + total) % total;
@@ -61,13 +65,20 @@ export function menuLateral() {
       const th = clamp(y / R * curva, -1.25, 1.25);
       const x = R * (Math.cos(th) - 1);
       const s = 0.74 + 0.26 * Math.cos(th * 1.3);
+      // estirado en el sentido de la marcha, mas fuerte en el centro; el panel sigue derecho
+      const est = 1 + Math.abs(w) * 0.16 * Math.cos(th);
       const lejos = Math.abs(y) / (mitad + alto * 0.5);
       const op = clamp(1.15 - lejos * lejos * 1.1, 0, 1);
       const el = paneles[k];
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - alto / 2).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - alto / 2).toFixed(1)}px, 0) scale(${(s / Math.sqrt(est)).toFixed(3)}, ${(s * est).toFixed(3)})`;
       el.style.opacity = op.toFixed(3);
       el.style.zIndex = String(100 - Math.round(Math.abs(p) * 10));
       el.style.setProperty('--cerca', clamp(1 - Math.abs(p) * 0.55, 0, 1).toFixed(3));
+      // paralaje: la foto, mas alta que su marco, se desplaza dentro de el segun la altura del panel y,
+      // al correr, se retrasa contra la marcha
+      // la foto mide 124 % del marco: le sobra un 9,7 % de su alto, que es el recorrido maximo
+      const par = clamp(clamp(p / 2.2, -1, 1) * 6.5 - w * 3.2, -9.5, 9.5);
+      imgs[k].style.transform = `translate3d(0, ${par.toFixed(2)}%, 0)`;
     }
   };
 
@@ -80,6 +91,9 @@ export function menuLateral() {
       vel *= Math.pow(0.04, dt);              // inercia: la velocidad se apaga en un segundo y poco
       if (Math.abs(vel) < 0.01) vel = 0;
     }
+    const objetivo = drag.down ? drag.v : vel;
+    vw += (objetivo - vw) * (1 - Math.pow(0.002, dt));
+    if (Math.abs(vw) < 0.005) vw = 0;
     pintar();
     if (abierto || nav.classList.contains('abierto')) raf = requestAnimationFrame(frame);
     else raf = 0;
