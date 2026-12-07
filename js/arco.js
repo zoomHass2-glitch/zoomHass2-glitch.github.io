@@ -1,3 +1,4 @@
+import { alAcabarResize } from './quieto.js';
 import { raizScroll, encolar, esperaMedia } from './cerca.js';
 /* Galeria curva de identidades (solo escritorio con WebGL2).
    Port a JS puro del componente ArcGallery: una tira sin fin de piezas que se hincha en el centro cuando se
@@ -360,12 +361,23 @@ export async function robotSpline(scr) {
   };
   // si la pagina resulta ir lenta (main.js activa .ligero), el robot se apaga y se quita
   addEventListener('ligero', () => { app?.stop?.(); viendo = false; caja.remove(); }, { once: true });
-  new IntersectionObserver(([e]) => {
+  // gira solo con la portada delante: en cuanto se pasa a una seccion (deck.js cambia html[data-area]) se para
+  // al momento, sin esperar a que salga de la vista. Antes seguia pintando durante toda la transicion y el
+  // salto desde una tarjeta daba tirones
+  const html = document.documentElement;
+  let cerca = false;
+  const enPortada = () => (html.dataset.area || 'inicio') === 'inicio';
+  const aplicar = () => {
     if (!caja.isConnected) return;
-    viendo = e.isIntersecting;
+    viendo = cerca && enPortada();
     if (viendo) {
       if (!app) arranca();
       else app.play?.();
     } else app?.stop?.();
-  }, { root: raizScroll(scr), rootMargin: '300px 0px' }).observe(scr);
+  };
+  new MutationObserver(aplicar).observe(html, { attributes: true, attributeFilter: ['data-area'] });
+  // mientras cambia el tamano (zoom, giro) el robot se para: Spline rehace su lienzo con cada cambio
+  addEventListener('resize', () => { if (viendo) { viendo = false; app?.stop?.(); } }, { passive: true });
+  alAcabarResize(aplicar);
+  new IntersectionObserver(([e]) => { cerca = e.isIntersecting; aplicar(); }, { root: raizScroll(scr), rootMargin: '300px 0px' }).observe(scr);
 }

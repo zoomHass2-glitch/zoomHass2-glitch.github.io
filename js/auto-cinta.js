@@ -33,7 +33,7 @@ const INK = '#f4f1ea', HOT = '#ff6d5a', CARD = '#15151c';
 import { usar, demoVideo } from './demo-video.js';
 import { ICONS } from './n8n-icons.js';
 
-import { reduce } from './quieto.js';
+import { reduce, alAcabarResize } from './quieto.js';
 
 const probHTML = c => `
   <span class="ap-area">${c.area}</span>
@@ -587,7 +587,7 @@ export function cinta(root) {
   // grabador (herramientas/grabar/cinta.cjs): la cinta vuelve a su posicion cada L / velocidad segundos
   if (/[?&]grabar/.test(location.search)) window.__cinta = { periodo: () => L / speed() };
   new ResizeObserver(relayout).observe(band);
-  addEventListener('resize', relayout);
+  alAcabarResize(relayout);
   new IntersectionObserver(([e]) => {
     visible = e.intersectionRatio > 0;
     if (visible) relayout();

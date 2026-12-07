@@ -1,8 +1,7 @@
 // Seccion 02: el monograma real de Illustrator a Photoshop, el tablero de
 // marca, iconos con reticula, el proceso, el muro de Dribbble y tutoriales.
 import { H_AI } from './h-ai.js';
-import { DRIBBBLE, YT } from './data.js';
-import { fillYT } from './yt.js';
+import { DRIBBBLE } from './data.js';
 import { usar, demoVideo } from './demo-video.js';
 import { tituloDiseno } from './titulos.js';
 import { arcoGaleria } from './arco.js';
@@ -593,7 +592,6 @@ export function init(panel) {
   if (panel.querySelector('.process')) process(panel);
   identidades(panel);
   tituloDiseno(panel.querySelector('.panel-head .panel-title'));
-  fillYT(panel.querySelector('.yt-grid[data-yt="adobe"]'), YT.adobe);
   return {
     show: () => ai.show(),
     hide: () => ai.hide(),

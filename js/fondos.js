@@ -1,3 +1,4 @@
+import { alAcabarResize } from './quieto.js';
 // Fondo propio para cada pantalla del deck: "shaders" calculados en la CPU sobre un canvas 2D
 // pequeno (unos 128 px de ancho) que el navegador amplia a toda la pantalla. Las familias salen de
 // la galeria de shaders de 21st.dev (seda, aurora, campo de flujo, ondas, vidrio acanalado, matriz
@@ -277,7 +278,7 @@ export function fondos({ reduce }) {
     if (reduce.matches) { still(); return; }
     if (!document.hidden) raf = requestAnimationFrame(tick);
   };
-  addEventListener('resize', () => { size(); if (reduce.matches) still(); });
+  alAcabarResize(() => { size(); if (reduce.matches) still(); });
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
   sync();
@@ -568,7 +569,7 @@ function tramos({ tira, reduce }) {
   const recolocar = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; colocar(); }); };
   const ro = new ResizeObserver(recolocar);
   scrs.forEach(s => ro.observe(s));
-  addEventListener('resize', () => { size(); recolocar(); if (reduce.matches) still(); });
+  alAcabarResize(() => { size(); recolocar(); if (reduce.matches) still(); });
   vertical.addEventListener?.('change', () => items.forEach(it => it.vid && fuente(it)));
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);

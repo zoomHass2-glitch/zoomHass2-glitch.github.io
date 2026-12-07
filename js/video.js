@@ -1,10 +1,8 @@
 import { tituloVideo } from './titulos.js';
 import { surface4 } from './surface4.js';
 import { estante } from './estante.js';
-// Seccion 04: mesa de edicion con cinco renders propios, reels verticales y
-// tours de propiedades en YouTube.
-import { YT } from './data.js';
-import { fillYT } from './yt.js';
+// Seccion 04: mesa de edicion con cinco renders propios y reels verticales. La seccion de tours de
+// propiedades se clauso el 07-12-2026.
 import { alAcercarse, esperaMedia } from './cerca.js';
 
 import { soloMov as reduce } from './quieto.js';
@@ -309,18 +307,6 @@ function reels(root) {
   return { hide: () => vids.forEach(v => v.pause()) };
 }
 
-function ytTabs(root) {
-  const list = root.querySelector('.yt-grid[data-yt="rd"]');
-  const tabs = [...root.querySelectorAll('[data-yt-tab]')];
-  const set = k => {
-    tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.ytTab === k)));
-    list.dataset.yt = k;
-    fillYT(list, YT[k]);
-  };
-  tabs.forEach(b => b.addEventListener('click', () => set(b.dataset.ytTab)));
-  set('rd');
-}
-
 export function init(panel) {
   tituloVideo(panel.querySelector('.panel-head .panel-title'));
   surface4(panel.querySelector(':scope > .panel-head'), reduce);
@@ -328,7 +314,6 @@ export function init(panel) {
   const n = panel.querySelector('.nle'), rs = panel.querySelector('.reels');
   const nle = n ? editor(n) : null;
   const r = rs ? reels(rs) : null;
-  ytTabs(panel);
   return {
     show: () => nle?.show(),
     hide: () => {

@@ -1,3 +1,4 @@
+import { alAcabarResize } from './quieto.js';
 // Portada: entrada animada, orbita de las cuatro tarjetas alrededor del retrato, paralaje y botones con iman.
 // Composicion y tiempos sacados del segundo cerebro (notas de AyzZ The Designer).
 import { encolar, esperaMedia } from './cerca.js';
@@ -145,7 +146,7 @@ function portadaYa({ reduce }) {
     });
   };
   measure();
-  addEventListener('resize', measure);
+  alAcabarResize(measure);
   const LAP = 56000;
   let ang = 0, speed = 1, target = 1, last = performance.now(), visible = true, tilt = 0, tiltT = 0;
   let flat = false, done = false;
@@ -221,7 +222,7 @@ function portadaYa({ reduce }) {
   place(performance.now());
   requestAnimationFrame(frame);
   // al cambiar el tamano de la ventana la rejilla se recoloca
-  addEventListener('resize', () => {
+  alAcabarResize(() => {
     if (!done) return;
     if (mobQ.matches) { place(performance.now()); return; }
     place(performance.now());

@@ -155,7 +155,11 @@ export class N8nCanvas {
 
     r.append(head, vp, logs);
     this.bindPointer();
-    this.ro = new ResizeObserver(() => {
+    // se reencuadra cuando el tamano lleva un momento quieto: durante un zoom o un giro cambia en cada
+    // fotograma y reencuadrar cada vez rehacia el lienzo entero
+    let tRo = 0;
+    this.ro = new ResizeObserver(() => { clearTimeout(tRo); tRo = setTimeout(medir, 160); });
+    const medir = () => {
       // medidas sin escalar: la pantalla puede llevar zoom de encaje o de escala de la web
       const width = vp.clientWidth, height = vp.clientHeight;
       if (!width || !height) return;
@@ -163,7 +167,7 @@ export class N8nCanvas {
       this.vw = width;
       this.vh = height;
       if (changed && !this.userCam && !this.running) this.fit(false);
-    });
+    };
     this.ro.observe(vp);
   }
 

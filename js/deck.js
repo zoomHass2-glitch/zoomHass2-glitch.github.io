@@ -1,3 +1,4 @@
+import { alAcabarResize } from './quieto.js';
 // La web como sucesion de pantallas. Cada pantalla ocupa el viewport; la rueda, el gesto
 // o el teclado pasan a la siguiente. La pantalla nueva se revela con una mascara hecha de
 // un circulo principal y circulos a su alrededor, medio metidos en el, que crecen
@@ -95,7 +96,27 @@ export function deck({ bg, reduce, ensure }) {
   const caja = s => tiraDe.get(s) || s;
 
   const n = screens.length;
-  const color = id => (id && getComputedStyle(document.getElementById(id)).getPropertyValue('--accent').trim()) || '#8ca0ff';
+  // el acento de cada seccion no cambia: se lee una vez. Leerlo al cruzar de seccion obligaba a recalcular
+  // los estilos de toda la tira a mitad del desplazamiento (hasta 0,4 s de tiron)
+  const colores = new Map();
+  const color = id => {
+    if (!id) return '#8ca0ff';
+    if (!colores.has(id)) colores.set(id, getComputedStyle(document.getElementById(id)).getPropertyValue('--accent').trim() || '#8ca0ff');
+    return colores.get(id);
+  };
+  // se leen todos al arrancar, con los estilos aun limpios (una sola pasada de estilos en vez de una por seccion)
+  for (const id of new Set(area)) color(id);
+  // escala de la web (--k) y clave del encaje: solo cambian con la ventana o el zoom del navegador (que
+  // dispara resize). Se guardan para no forzar estilos y maqueta en cada cambio de pantalla al desplazar
+  let medidas = null;
+  addEventListener('resize', () => { medidas = null; });
+  const escala = () => {
+    if (!medidas) {
+      const K = parseFloat(getComputedStyle(root).getPropertyValue('--k')) || 1;
+      medidas = { K, clave: `${innerWidth}x${hero.clientHeight}x${K}` };
+    }
+    return medidas;
+  };
   const bar = document.querySelector('.progress');
 
   /* ---------- encajar cada bloque en la pantalla ---------- */
@@ -109,9 +130,8 @@ export function deck({ bg, reduce, ensure }) {
     if (!w) return;
     // se parte de la escala de la web (--k: mayor que 1 en ventanas grandes o con el zoom del navegador
     // por debajo del 100 %) y se reduce si el bloque no cabe a lo alto
-    const K = parseFloat(getComputedStyle(root).getPropertyValue('--k')) || 1;
     // la portada mide siempre 100svh / --kh: no cambia cuando la barra del movil aparece y desaparece
-    const clave = `${innerWidth}x${hero.clientHeight}x${K}`;
+    const { K, clave } = escala();
     if (!forzar && s.dataset.fit === clave) return;
     s.dataset.fit = clave;
     // el cambio de tamano que provoca el propio encaje no debe volver a lanzarlo
@@ -158,9 +178,12 @@ export function deck({ bg, reduce, ensure }) {
         yield;
       }
       // al encoger puede cambiar la maqueta (una rejilla que gana columnas) y sobrar mucho alto:
-      // se busca el mayor zoom entre el hallado y K que siga cabiendo
+      // se busca el mayor zoom entre el hallado y K que siga cabiendo. Solo si sobra de verdad (mas del 6 %):
+      // casi siempre el primer ajuste deja el bloque a menos de un 1 % del alto y las cuatro maquetas de la
+      // busqueda, que eran la mayor parte de los tirones al desplazar, no cambiaban nada a la vista
+      const hz = w.getBoundingClientRect().height;
       const cabe = () => w.getBoundingClientRect().height <= avail + 1;
-      if (cabe() && z < K * 0.98) {
+      if (hz <= avail + 1 && hz < avail * 0.94 && z < K * 0.98) {
         let lo = z, hi = K;
         for (let k = 0; k < 4; k++) {
           const mid = (lo + hi) / 2;
@@ -348,7 +371,6 @@ export function deck({ bg, reduce, ensure }) {
     cur = i;
     setNear();
     label();
-    history.replaceState(null, '', i === 0 ? location.pathname + location.search : `#${b.id || area[i]}`);
 
     if (instant || reduce.matches) {
       if (!instant) {
@@ -468,7 +490,7 @@ export function deck({ bg, reduce, ensure }) {
     go(cur + k);
   });
 
-  addEventListener('resize', () => encajar());
+  alAcabarResize(() => encajar());
 
   // en la tira, la pantalla activa es la que ocupa el centro de la vista
   for (const t of tiras) t.addEventListener('scroll', () => {
@@ -484,7 +506,6 @@ export function deck({ bg, reduce, ensure }) {
     setNear();
     label();
     cambioDeZona(i, prev);
-    history.replaceState(null, '', i === 0 ? location.pathname + location.search : `#${screens[i].id || area[i]}`);
   }, { passive: true });
 
   // con el scroll continuo, lo que antes hacia el salto entre secciones pasa al cruzar de una a otra
@@ -580,6 +601,8 @@ export function deck({ bg, reduce, ensure }) {
   setNear();
   label();
   const start = indexOf(decodeURIComponent(location.hash.slice(1)));
+  // la URL no refleja la seccion: un enlace con #seccion lleva a ella y despues se limpia
+  if (location.hash) setTimeout(() => history.replaceState(null, '', location.pathname + location.search), 0);
   if (start > 0) {
     busy = false;
     go(start, { instant: true });
@@ -598,8 +621,7 @@ export function deck({ bg, reduce, ensure }) {
     const siguiente = () => {
       pendiente = 0;
       if (performance.now() - ultimoScroll < 600) { pendiente = setTimeout(programar, 600); return; }
-      const K = parseFloat(getComputedStyle(root).getPropertyValue('--k')) || 1;
-      const clave = `${innerWidth}x${hero.clientHeight}x${K}`;
+      const { clave } = escala();
       const falta = screens.filter(s => s !== hero && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
         .sort((a, b) => Math.abs(screens.indexOf(a) - cur) - Math.abs(screens.indexOf(b) - cur));
       if (!falta.length) return;
@@ -620,14 +642,13 @@ export function deck({ bg, reduce, ensure }) {
     // empieza cuando termina la entrada de la portada (el cargador se va y las tarjetas vuelan unos 5 s):
     // cada encaje bloquea el hilo decenas de milisegundos y, si coincidia con el vuelo, lo trababa
     (window.__carga || Promise.resolve()).then(() => setTimeout(programar, document.documentElement.classList.contains('quick') ? 1500 : 5600));
-    addEventListener('resize', () => setTimeout(programar, 800));
+    alAcabarResize(() => setTimeout(programar, 800));
   }
 
   // Encaje de las pantallas mas cercanas a la actual (hasta RADIO + 2 a cada lado), de una en una cediendo
   // el hilo entre medias. La carga lo espera como extra: lo pesado se hace mientras ella se ve.
   const encajarCerca = async () => {
-    const K = parseFloat(getComputedStyle(root).getPropertyValue('--k')) || 1;
-    const clave = `${innerWidth}x${hero.clientHeight}x${K}`;
+    const { clave } = escala();
     // con enlace a una seccion, el desplazamiento hasta ella aun no ha movido cur: se parte del destino
     const c = start > 0 ? start : cur;
     const lista = screens.filter((s, i) => s !== hero && Math.abs(i - c) <= RADIO + 2 && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
