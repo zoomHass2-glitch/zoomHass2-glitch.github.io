@@ -559,9 +559,18 @@ export function muroPiezas(wall, cat) {
   const ids = DRIBBBLE.filter(d => d.cat === cat).map(d => ({ ...d, img: d.img.replace(/resize=\d+x\d+/, `resize=${paso}x${paso * 3 / 4}`) }));
   const cols = [[], [], []];
   ids.forEach((d, i) => cols[i % 3].push(d));
-  const pieza = (d, rep) => `<li${rep ? ' aria-hidden="true"' : ''}><img src="${esc(d.img)}" alt="${rep ? '' : esc(d.title.split(/ [-:|] | for /)[0])}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="800" height="600"></li>`;
+  const nombre = d => d.title.split(/ [-:|] | for /)[0];
+  const img = (d, alt) => `<img src="${esc(d.img)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="800" height="600">`;
+  // una web propia (d.web) es un boton que la abre dentro de la pagina (web-pop.js); la copia del bucle no recibe el foco
+  const pieza = (d, rep) => d.web
+    ? `<li class="pieza-web"${rep ? ' aria-hidden="true"' : ''}><button type="button" data-web="${esc(d.web)}" data-title="${esc(nombre(d))}"${rep ? ' tabindex="-1"' : ` aria-label="Abrir la web ${esc(nombre(d))}"`}>${img(d, '')}<span class="pieza-tag">Web en vivo<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button></li>`
+    : `<li${rep ? ' aria-hidden="true"' : ''}>${img(d, rep ? '' : esc(nombre(d)))}</li>`;
   wall.innerHTML = cols.map((c, k) => `<ul class="id-col" style="--k:${k}">${c.map(d => pieza(d)).join('')}${c.map(d => pieza(d, true)).join('')}</ul>`).join('');
   wall.querySelectorAll('img').forEach(img => img.addEventListener('error', () => img.closest('li').remove(), { once: true }));
+  if (ids.some(d => d.web)) wall.addEventListener('click', e => {
+    const b = e.target.closest('button[data-web]');
+    if (b) import('./web-pop.js').then(m => m.abrirWeb({ url: b.dataset.web, title: b.dataset.title }, b));
+  });
 }
 // en escritorio con WebGL2 la tira curva (arco.js); si no, el muro de columnas
 const identidades = async root => {

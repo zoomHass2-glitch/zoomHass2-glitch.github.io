@@ -202,6 +202,15 @@ export const DRIBBBLE = [
   "img": "https://cdn.dribbble.com/userupload/46649680/file/748fd55ef9d88666a7447d6c4c3fe1bd.png?format=webp&resize=800x600&vertical=center"
  },
  {
+  "id": "tienda-espejo",
+  "cat": "web",
+  "title": "Tienda espejo: probador interactivo de ropa",
+  "user": "Hassiel",
+  "href": "tienda-espejo/",
+  "img": "assets/img/webs/tienda-espejo.webp",
+  "web": "tienda-espejo/"
+ },
+ {
   "id": "27001570",
   "cat": "web",
   "title": "Modern Art Museum Website â€” Exhibition Landing Page",
