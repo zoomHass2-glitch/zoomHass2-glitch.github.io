@@ -1,5 +1,5 @@
-:HL["/tienda-espejo/_next/static/chunks/3nmoqzvz8tsic.css","style"]
+:HL["/tienda-espejo/_next/static/chunks/1fbtxymo2wc9x.css","style"]
 :HL["/tienda-espejo/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/tienda-espejo/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"xnROn_pRTw5-quvP8cmKn","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ThaXNYVRsqFJGg_Kj8H9N","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
