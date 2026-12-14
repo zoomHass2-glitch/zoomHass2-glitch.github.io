@@ -298,8 +298,17 @@ function seo(root) {
     const id = e.target.dataset.id;
     if (!id) return;
     e.target.checked ? done.add(id) : done.delete(id);
-    if (document.startViewTransition && !reduce.matches) document.startViewTransition(render);
-    else render();
+    // la ficha de resultados tiene alto fijo y baja por dentro: se desplaza sola hasta "Tu web" para que se vea subir
+    const serp = root.querySelector('.serp');
+    const seguir = (suave = true) => {
+      const m = ol.querySelector('li.me');
+      if (!m || serp.scrollHeight <= serp.clientHeight + 2) return;
+      const y = m.getBoundingClientRect().top - serp.getBoundingClientRect().top + serp.scrollTop - (serp.clientHeight - m.offsetHeight) / 2;
+      serp.scrollTo({ top: Math.max(0, y), behavior: suave && !reduce.matches ? 'smooth' : 'auto' });
+    };
+    seguir(false);
+    if (document.startViewTransition && !reduce.matches) document.startViewTransition(render).finished.then(() => seguir());
+    else (render(), seguir(false));
   });
   render();
 }

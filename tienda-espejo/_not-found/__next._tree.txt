@@ -1,4 +1,4 @@
-:HL["/tienda-espejo/_next/static/chunks/38m9blo-cv8qk.css","style"]
+:HL["/tienda-espejo/_next/static/chunks/2l7p89c8j02hr.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"Jb7c_3bcfOSDlag_4xlr6","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"46nroBgEuc9cL4R-JZnLF","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

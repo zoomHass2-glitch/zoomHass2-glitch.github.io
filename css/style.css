@@ -1434,7 +1434,8 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .seo-tasks input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
 .serp { padding: 18px; border-radius: 18px; background: #fff; color: #202124; font-family: Arial, 'Helvetica Neue', sans-serif; }
 /* en pantallas de escritorio la ficha de resultados no pasa del alto libre: se recorre por dentro */
-@media (min-width: 761px), (orientation: landscape) and (pointer: fine) { html.deck .serp { max-height: max(300px, calc(100svh / var(--k, 1) - 300px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } }
+/* la ficha ocupa todo el alto de la lista de tareas (antes se quedaba en el alto libre menos 300 px y salia pequena) */
+@media (min-width: 761px), (orientation: landscape) and (pointer: fine) { html.deck .serp { height: 0; min-height: max(420px, 100%); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } }
 /* La ventana de Illustrator y los reels se median solo por el ancho: en ventanas bajas (o con zoom) no cabian en la pantalla */
 @media (min-width: 761px), (orientation: landscape) and (pointer: fine) {
   html.deck .ai-body { height: clamp(360px, min(calc(56vw / var(--k, 1)), calc(100svh / var(--k, 1) - 300px)), 620px); }
@@ -1812,10 +1813,23 @@ html.deck .serp-t { font-size: 15.5px; margin: 2px 0 1px; }
   html.deck .flow-canvas { height: calc(44svh / var(--k, 1)); }
   html.deck .reel-strip { grid-auto-columns: calc(44vw / var(--k, 1)); }
   /* SEO y medidor: dos paneles que se deslizan; los resultados de Google bajan por dentro */
-  html.deck :is(.seo, .audit) { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 100%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: start; }
-  html.deck :is(.seo, .audit) > * { scroll-snap-align: start; grid-column: auto !important; grid-row: auto !important; }
+  html.deck .audit { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 100%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: start; }
+  html.deck .audit > * { scroll-snap-align: start; grid-column: auto !important; grid-row: auto !important; }
   html.deck .audit > .audit-side { order: 3; }
-  html.deck .serp { max-height: calc(54svh / var(--k, 1)); overflow-y: auto; overscroll-behavior: contain; }
+  /* SEO en movil: las tareas son botones compactos en dos columnas (titulo y puestos) y debajo, en la misma
+     pantalla, los resultados de Google con todo el alto que queda: se ve subir la web al marcar cada tarea */
+  html.deck .seo { grid-template-columns: 1fr; gap: 10px; }
+  html.deck .seo-tasks { grid-template-columns: 1fr 1fr; gap: 6px; }
+  html.deck .seo-tasks label { grid-template-columns: 18px 1fr; grid-template-rows: auto auto; gap: 2px 8px; padding: 8px 10px; border-radius: 11px; align-items: start; }
+  html.deck .seo-tasks .bx { grid-row: 1 / 3; width: 18px; height: 18px; border-radius: 5px; margin-top: 1px; }
+  html.deck .seo-tasks .bx svg { width: 12px; height: 12px; }
+  html.deck .seo-tasks b { font-size: 12.5px; line-height: 1.2; }
+  html.deck .seo-tasks small { display: none; }
+  html.deck .seo-tasks em { grid-row: auto; grid-column: 2; font-size: 10.5px; }
+  html.deck .serp { padding: 12px; max-height: max(220px, calc(100svh / var(--k, 1) - 450px)); overflow-y: auto; overscroll-behavior: contain; }
+  html.deck .serp-bar { padding: 8px 14px; font-size: 14px; }
+  /* en celulares bajos el texto de la cabecera cede su sitio a los resultados */
+  @media (max-height: 700px) { html.deck .block:has(.seo) .block-head p { display: none; } html.deck .serp { max-height: max(220px, calc(100svh / var(--k, 1) - 330px)); } }
   html.deck .flow-grid { margin-top: 4px; }
   html.deck .flow-side .flow-canvas { height: 340px; }
   html.deck .flow-chips, html.deck .flow-hint { display: none; }
