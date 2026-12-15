@@ -34,11 +34,11 @@
     try { quick = sessionStorage.getItem('visto') === '1'; sessionStorage.setItem('visto', '1'); } catch (e) {}
     if (quick || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
     // Modo ligero: televisores, equipos con poca memoria o pocos nucleos y conexiones con ahorro de datos.
-    // Sin robot 3D ni galeria WebGL (js/arco.js). Ya no se activa solo por ir lento (congelaba los adornos para siempre).
+    // Sin galeria WebGL (js/arco.js). Ya no se activa solo por ir lento (congelaba los adornos para siempre).
     var nv = navigator, cx = nv.connection || {};
     var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Roku|VIDAA|Hisense|TV Safari|Large Screen|Opera TV/i.test(nv.userAgent || '');
     // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
-    // fotograma con el robot o la galeria curva. Se pregunta en un hilo aparte (crear el primer contexto WebGL
+    // fotograma con la galeria curva. Se pregunta en un hilo aparte (crear el primer contexto WebGL
     // por software bloquea unos 2 s, y en el hilo principal congelaba la pagina) y queda en window.__glSoftP.
     window.__glSoftP = new Promise(function (fin) {
       var hecho = function (v) { window.__glSoftV = v; fin(v); };
@@ -92,11 +92,11 @@
 <!-- las cinco geometricas de "lo que sea" (js/letras.js), recortadas a esas letras: unos pocos KB -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=loquesa&display=swap">
 <link rel="preload" as="image" href="assets/img/hassiel-loop-poster.webp" fetchpriority="high">
-<link rel="stylesheet" href="app/style.css?v=152fad6eba">
+<link rel="stylesheet" href="app/style.css?v=51cdaf4d52">
 <link rel="stylesheet" href="app/portada.css?v=15a7302419">
 <link rel="stylesheet" href="app/n8n.css?v=5abe6870c5">
 <link rel="stylesheet" href="app/flow.css?v=32c10a070c">
-<link rel="modulepreload" href="app/main.js?v=86c62d94fc">
+<link rel="modulepreload" href="app/main.js?v=42a7864b30">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -209,16 +209,14 @@
 <link rel="modulepreload" href="app/c-XTRUYATI.js">
 <link rel="modulepreload" href="app/c-DPNQPTTK.js">
 <link rel="modulepreload" href="app/c-BJ5CC2CA.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-WBTPV6CJ.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-R534HLNY.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-T7FEKN5W.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-BJC2APWV.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-ARA6Q2LX.js" fetchpriority="low">
 <link rel="modulepreload" href="app/c-SINIUY6T.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-IELS53OZ.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-U2HFDU6E.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-53ITJGFD.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-KU4NZFZ3.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-4RWTIEKP.js" fetchpriority="low">
 <link rel="modulepreload" href="app/c-PLCTFLW7.js" fetchpriority="low">
   <!-- /precarga -->
-                                            
+                                                            
   <div class="panels">
     <!-- 02 DISENO -->
     <section id="diseno" class="panel" data-key="design">
@@ -461,6 +459,6 @@
   <a class="yt-pop-link" target="_blank" rel="noopener">Ver en YouTube</a>
 </div>
 
-<script type="module" src="app/main.js?v=86c62d94fc"></script>
+<script type="module" src="app/main.js?v=42a7864b30"></script>
 </body>
 </html>

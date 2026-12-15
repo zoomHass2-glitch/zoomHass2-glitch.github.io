@@ -1,4 +1,3 @@
-import { alAcabarResize } from './quieto.js';
 import { raizScroll, encolar, esperaMedia } from './cerca.js';
 /* Galeria curva de identidades (solo escritorio con WebGL2).
    Port a JS puro del componente ArcGallery: una tira sin fin de piezas que se hincha en el centro cuando se
@@ -315,76 +314,4 @@ export function arcoGaleria(wall, items) {
   wall.addEventListener('pointerup', suelta);
   wall.addEventListener('pointercancel', suelta);
   return true;
-}
-
-/* Robot de Spline (cabeza y hombros) en la portada, abajo junto a los botones. Solo escritorio. El runtime
-   (2,3 MB) y la escena (1,3 MB) se piden despues de la intro (main.js) y la escena se detiene mientras la
-   portada no se ve. */
-export async function robotSpline(scr) {
-  if (!scr || !matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (document.documentElement.classList.contains('ligero') || (await (window.__glSoftP || false))) return;
-  const caja = document.createElement('div');
-  caja.className = 'arc-robot';
-  caja.setAttribute('aria-hidden', 'true');
-  // Spline ajusta el lienzo a su contenedor: la capa interior, mas grande que la caja, hace el recorte
-  const dentro = document.createElement('div');
-  const cv = document.createElement('canvas');
-  dentro.append(cv);
-  caja.append(dentro);
-  scr.append(caja);
-  let app = null, pidiendo = false, viendo = false;
-  const arranca = async () => {
-    if (pidiendo) return;
-    pidiendo = true;
-    try {
-      const { Application } = await import('../assets/vendor/spline/runtime.js');
-      app = new Application(cv);
-      await app.load('assets/vendor/spline/robot.splinecode');
-      app.setBackgroundColor?.('transparent');
-      caja.classList.add('listo');
-      // el stop() de Spline solo actua una vez (marca _isPaused): si se pedia durante la carga quedaba marcado sin
-      // bucle aun, load arrancaba el bucle despues y ningun stop posterior lo paraba. Con la portada ya dejada
-      // atras el robot seguia pintando (unos 36 ms por cuadro) en toda la pagina. Por eso no se para hasta que
-      // esta listo, y aqui se fuerza: si se marco parado, play y stop para quitar de verdad el bucle
-      const parar = () => { if (viendo || !app) return; if (app.isStopped) app.play?.(); app.stop?.(); };
-      parar();
-      requestAnimationFrame(() => requestAnimationFrame(parar));
-      setTimeout(parar, 500);
-      // con el robot ya girando, dos segundos de fotogramas: si la mediana pasa de 60 ms se quita
-      const t = [];
-      let prev = performance.now();
-      const fin = prev + 2000;
-      const medir = now => {
-        t.push(now - prev); prev = now;
-        if (now < fin) return requestAnimationFrame(medir);
-        t.sort((a, b) => a - b);
-        if (viendo && !document.hidden && t[t.length >> 1] > 60) { app.stop?.(); caja.remove(); }
-      };
-      requestAnimationFrame(medir);
-    } catch (e) {
-      caja.remove();
-    }
-  };
-  // si la pagina resulta ir lenta (main.js activa .ligero), el robot se apaga y se quita
-  addEventListener('ligero', () => { app?.stop?.(); viendo = false; caja.remove(); }, { once: true });
-  // gira solo con la portada delante: en cuanto se pasa a una seccion (deck.js cambia html[data-area]) se para
-  // al momento, sin esperar a que salga de la vista. Antes seguia pintando durante toda la transicion y el
-  // salto desde una tarjeta daba tirones
-  const html = document.documentElement;
-  let cerca = false;
-  const enPortada = () => (html.dataset.area || 'inicio') === 'inicio';
-  const aplicar = () => {
-    if (!caja.isConnected) return;
-    viendo = cerca && enPortada();
-    if (viendo) {
-      if (!app) arranca();
-      else app.play?.();
-    } else if (caja.classList.contains('listo')) app?.stop?.();
-  };
-  new MutationObserver(aplicar).observe(html, { attributes: true, attributeFilter: ['data-area'] });
-  // mientras cambia el tamano (zoom, giro) el robot se para: Spline rehace su lienzo con cada cambio
-  addEventListener('resize', () => { if (viendo) { viendo = false; app?.stop?.(); } }, { passive: true });
-  alAcabarResize(aplicar);
-  new IntersectionObserver(([e]) => { cerca = e.isIntersecting; aplicar(); }, { root: raizScroll(scr), rootMargin: '300px 0px' }).observe(scr);
 }

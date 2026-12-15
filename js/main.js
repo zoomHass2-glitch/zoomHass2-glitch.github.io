@@ -87,11 +87,6 @@ menuLateral();
     tira.querySelectorAll('.scr').forEach(s => io.observe(s));
   }
 }
-// robot de la portada: despues de la intro y con el navegador libre, para no frenar la entrada
-(window.__carga || Promise.resolve()).then(() => setTimeout(() => {
-  const ir = () => import('./arco.js').then(m => m.robotSpline(document.querySelector('#hub')));
-  'requestIdleCallback' in window ? requestIdleCallback(ir, { timeout: 3000 }) : ir();
-}, document.documentElement.classList.contains('quick') ? 1200 : 5000));
 // cada pantalla con su propio fondo calculado (js/fondos.js)
 fondos({ reduce });
 // titulos con brillo por letra y barrido en cursiva (js/letras.js)

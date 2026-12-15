@@ -279,6 +279,7 @@ export function surface4(head, reduce) {
     poner(true);
     // el resto, todos pedidos a la vez (HTTP/2 los lleva por una sola conexion), en el orden de grueso a fino
     await Promise.all(cola.slice(2).map(i => cargar(i).then(() => { if (vista) poner(true); })));
+    prepararBaja();
   };
 
   const medir = () => {
@@ -322,23 +323,44 @@ export function surface4(head, reduce) {
      al navegador a decodificar el WebP en cada dibujo: los 60 decodificados (345 MB) no le caben en la cache y
      medido eran 5,8 s de decodificacion en 6,6 s de recorrido. Con mapas de bits cerca del actual (unos 100 MB)
      el dibujo es una copia; se piden por delante en segundo plano y los lejanos se liberan */
-  const RB = 8, bmp = new Array(N), pidiendoB = new Set();
+  // se decodifican dos a la vez como mucho y siempre el que falte mas cerca del pedido: pedirlos todos de golpe
+  // los ponia en cola por orden de llegada (unos 25 ms cada uno) y, bajando rapido, el navegador gastaba 1,6 s en
+  // fotogramas ya pasados mientras el dibujo se quedaba atras y la maqueta seguia al scroll (se desfasaban)
+  const RB = 8, MAXD = 2, bmp = new Array(N), pidiendoB = new Set();
   let centroB = 0, quiere = -1;
-  const mapa = i => {
-    if (i < 0 || i >= N || bmp[i] || pidiendoB.has(i) || !imgs[i] || typeof createImageBitmap !== 'function') return;
-    pidiendoB.add(i);
-    createImageBitmap(imgs[i]).then(b => {
-      pidiendoB.delete(i);
-      if (Math.abs(i - centroB) > RB + 4) { b.close(); return; }
-      bmp[i] = b;
-      // se repinta si este queda mas cerca del pedido que el que hay dibujado
-      if (vista && (fPintado < 0 || Math.abs(i - quiere) < Math.abs(fPintado - quiere))) poner(true);
-    }, () => pidiendoB.delete(i));
+  const siguiente = () => {
+    if (typeof createImageBitmap !== 'function') return;
+    while (pidiendoB.size < MAXD) {
+      let i = -1;
+      for (let d = 0; d <= RB && i < 0; d++) for (const k of [centroB + d, centroB - d]) if (k >= 0 && k < N && !bmp[k] && imgs[k] && !pidiendoB.has(k)) { i = k; break; }
+      if (i < 0) return;
+      pidiendoB.add(i);
+      createImageBitmap(imgs[i]).then(b => {
+        if (Math.abs(i - centroB) > RB + 4) { b.close(); return; }
+        bmp[i] = b;
+        // se repinta si este queda mas cerca del pedido que el que hay dibujado
+        if (vista && (fPintado < 0 || Math.abs(i - quiere) < Math.abs(fPintado - quiere) || (i === fPintado && pintadoBaja))) poner(true);
+      }, () => {}).finally(() => { pidiendoB.delete(i); siguiente(); });
+    }
+  };
+  // copia pequena (640 px de ancho, unos 0,9 MB cada una) de los 60 fotogramas, decodificada una vez tras la carga:
+  // si el nitido aun no esta (bajando rapido), se dibuja esta del mismo fotograma y no se queda atras el dibujo
+  const baja = new Array(N);
+  let pintadoBaja = false, conBaja = false;
+  const prepararBaja = async () => {
+    if (conBaja || typeof createImageBitmap !== 'function') return;
+    conBaja = true;
+    for (const k of cola) {
+      if (!imgs[k]) await cargar(k);
+      if (!imgs[k] || baja[k]) continue;
+      try { baja[k] = await createImageBitmap(imgs[k], { resizeWidth: 640, resizeQuality: 'medium' }); } catch (e) { continue; }
+      if (vista && fPintado !== quiere && Math.abs(k - quiere) < Math.abs(fPintado - quiere)) poner(true);
+    }
   };
   const prepararMapas = c => {
     centroB = c;
-    for (let d = 0; d <= RB; d++) { mapa(c + d); mapa(c - d); }
     for (let k = 0; k < N; k++) if (bmp[k] && Math.abs(k - c) > RB + 4) { bmp[k].close(); bmp[k] = null; }
+    siguiente();
   };
   const poner = (forzar = false) => {
     const p = reduce.matches ? 0 : progreso();
@@ -350,16 +372,20 @@ export function surface4(head, reduce) {
     // en el encaje final la maqueta sigue al scroll continuo (no a saltos de fotograma): se recoloca aunque el
     // fotograma no cambie
     const enEncaje = T && fl > desde();
+    // la maqueta va con el fotograma dibujado: si el dibujo va por detras del scroll, el encaje usa ese fotograma
+    const flDe = k => (Math.abs(fl - k) <= 1 ? fl : k);
     quiere = i;
     prepararMapas(i);
     // si el mapa de bits de i aun no esta, se dibuja el mas cercano que si este (sin decodificar en el dibujo)
     let j = i;
-    if (!bmp[i]) { for (let d = 1; d <= RB; d++) { if (bmp[i - d]) { j = i - d; break; } if (bmp[i + d]) { j = i + d; break; } } }
+    const hay = k => bmp[k] || baja[k];
+    if (!hay(i)) { for (let d = 1; d < N; d++) { if (hay(i - d)) { j = i - d; break; } if (hay(i + d)) { j = i + d; break; } } }
     // sin ningun mapa de bits cerca todavia se deja lo dibujado: llegara en unos milisegundos y repintara
-    if (!bmp[j]) { if (enEncaje || encajado) colocarPr(fPintado < 0 ? i : fPintado, fl); return; }
-    const fuente = bmp[j];
-    if (j === fPintado && !forzar) { if (enEncaje || encajado) colocarPr(j, fl); return; }
+    if (!hay(j)) { if (enEncaje || encajado) { const k = fPintado < 0 ? i : fPintado; colocarPr(k, flDe(k)); } return; }
+    const fuente = bmp[j] || baja[j];
+    if (j === fPintado && !forzar && !(pintadoBaja && bmp[j])) { if (enEncaje || encajado) colocarPr(j, flDe(j)); return; }
     fPintado = j;
+    pintadoBaja = !bmp[j];
     i = j;
     g.clearRect(0, 0, W, H);
     const [e, ex, ey] = encuadre(i);
@@ -377,7 +403,7 @@ export function surface4(head, reduce) {
       g.fillStyle = gr; g.fillRect(0, ey - 1, W, b + 1);
       g.globalCompositeOperation = 'source-over';
     }
-    colocarPr(i, fl);
+    colocarPr(i, flDe(i));
     st.classList.toggle('lleno', i === N - 1);
     tapar();
   };
