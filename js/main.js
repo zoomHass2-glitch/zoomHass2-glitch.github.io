@@ -10,6 +10,7 @@ import { fondos } from './fondos.js';
 import { letras } from './letras.js';
 import { menuLateral } from './menu.js';
 import { perezosas } from './cerca.js';
+import { transformar } from './tarjeta.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -131,24 +132,49 @@ if (location.search.includes('debug')) window.__debug = { bg, deck };
 for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open, { x: e.clientX, y: e.clientY }));
 
 // Orden de carga: primero la seccion por la que se entra (la del enlace, o la primera si se entra por la
-// portada), luego sus vecinas hacia fuera. La de entrada y la siguiente se inician con la pantalla de carga
-// delante (la retienen o la alargan, js/carga.js); el resto, una cada vez con el navegador libre, para que
-// ninguna llegue vacia por mucho que se baje deprisa. Cada seccion pasa sus imagenes a la cola de carga.
+// portada), luego sus vecinas hacia fuera. Con la pantalla de carga delante se inician todas y despues se
+// encajan todas las pantallas (deck.calentar), como tareas largas de la carga (js/carga.js): en un equipo
+// lento iniciar una seccion costaba hasta 0,7 s y encajar una pantalla hasta 0,5 s, y si ocurria al bajar
+// trababa el primer recorrido. Si la carga se va antes (su tope o una visita rapida), lo que falte sigue
+// una cosa cada vez con el navegador libre. Cada seccion pasa sus imagenes a la cola de carga.
 {
   const ids = Object.keys(panels).filter(id => loaders[id]);
   const destino = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   const entrada = Math.max(0, ids.indexOf(destino?.closest?.('.panel')?.id));
   const orden = ids.map((id, i) => [id, Math.abs(i - entrada) + (i < entrada ? 0.5 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   const libre = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
+  const cargando = () => document.documentElement.classList.contains('cargando');
+  // todas las tareas se registran ya: si se registraran al empezar cada una, entre una y otra no quedaria
+  // ninguna pendiente y la carga se iria a medias
+  const tarea = () => { let r = () => {}; if (cargando()) window.__cargaTarea?.(new Promise(x => (r = x)), false, true); return r; };
+  const avisos = orden.map(tarea), avisosEncaje = Array.from({ length: deck.porEncajar?.() || 1 }, tarea);
+  // la carga sale como tarde a los 4,6 s desde que se abrio la pagina (js/carga.js) y no puede cortar un paso
+  // a medias: un paso que no cabe antes de los 4,4 s se deja para despues, y la carga deja de esperar lo que falta
+  // Cada paso se estima por lo que tardaron los anteriores y por su peso (medido con la CPU frenada 6 veces:
+  // Automatizacion, con el lienzo de n8n, cuesta unos 0,6 s; Video la mitad; Diseno y Web, menos)
+  const TOPE = 4400, PESO = { automatizacion: 1, video: 0.6, diseno: 0.3, web: 0.3 };
+  let unidad = 0;
+  const soltar = () => { avisos.forEach(r => r()); avisosEncaje.forEach(r => r()); };
+  // los modulos de todas las secciones se piden ya, a la vez (index.html ademas los precarga): pedirlos
+  // uno detras de otro, cada uno al terminar de iniciarse el anterior, dejaba la carga esperando a la red
+  for (const id of orden) loaders[id]().catch(() => {});
   (async () => {
     for (let k = 0; k < orden.length; k++) {
       const id = orden[k];
-      const p = ensure(id).then(() => perezosas(panels[id]));
-      // la de entrada retiene la carga; la siguiente solo la alarga (extra)
-      if (k < 2) window.__cargaTarea?.(p, k > 0);
-      await p;
-      await libre();
+      const peso = PESO[id] || 1;
+      if (cargando() && performance.now() + unidad * peso > TOPE) { soltar(); await window.__carga; }
+      // ya sin carga: en ratos libres, sin pisar la entrada de la portada
+      if (!cargando()) await libre();
+      const t = performance.now();
+      await ensure(id).then(() => perezosas(panels[id]));
+      unidad = Math.max(unidad, (performance.now() - t) / peso);
+      avisos[k]();
     }
+    // con la carga ya ida, el encaje previo de js/deck.js (en tiempo muerto) se ocupa de las pantallas.
+    // Una tarea por pantalla; las que ya estaban encajadas (deck.encajarCerca) se dan por hechas al final
+    let i = 0;
+    if (cargando()) await deck.calentar(() => avisosEncaje[i++]?.(), TOPE);
+    avisosEncaje.forEach(r => r());
   })();
   perezosas();
 }
@@ -166,7 +192,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
   const st = cards.map((c, i) => {
     // capa del cometa del borde y tapa que deja ver solo un filo de 2 px
     c.insertAdjacentHTML('afterbegin', '<span class="hc-beam" aria-hidden="true"></span><span class="hc-cover" aria-hidden="true"></span><span class="hc-beam hc-halo" aria-hidden="true"></span><span class="hc-flash" aria-hidden="true"></span>');
-    return { c, g: c.querySelector('.hc-glare'), prof: [...c.querySelectorAll('.hc-icon, .hc-anim')], rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null };
+    return { c, g: c.querySelector('.hc-glare'), haz: c.querySelector('.hc-beam:not(.hc-halo)'), golpe: c.querySelector('.hc-flash'), prof: [...c.querySelectorAll('.hc-icon, .hc-anim')], rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null };
   });
   if (fino) for (const s of st) {
     s.c.addEventListener('pointermove', e => {
@@ -189,8 +215,14 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
   const lunge = (s, e) => {
     // e: 0 quieta, 1 en lo mas cerca
     s.hit = e;
-    s.c.style.setProperty('--tz', `${(LUNGE_Z * e).toFixed(1)}px`);
-    s.c.style.setProperty('--hit', e.toFixed(3));
+    s.c._tz = (LUNGE_Z * e).toFixed(1);
+    // el golpe de luz va en la opacidad del cometa y del destello, escrita en cada uno: como variable heredada
+    // (--hit) recalculaba todo el contenido de la tarjeta en cada fotograma de la embestida. En reposo
+    // (e = 0) se quita y manda el CSS, que da lo mismo (0,75 y 0)
+    const h = e.toFixed(3);
+    if (s.haz) s.haz.style.opacity = e > 0 ? String(0.75 + h * 0.25) : '';
+    if (s.golpe) s.golpe.style.opacity = e > 0 ? h : '';
+    transformar(s.c);
   };
   const envelope = u => {
     if (u < UP) { const k = u / UP; return 1 - (1 - k) ** 3; }
@@ -250,8 +282,9 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
         s.ry += s.vy * h;
       }
       const c = s.c;
-      c.style.setProperty('--rx', `${s.rx.toFixed(2)}deg`);
-      c.style.setProperty('--ry', `${s.ry.toFixed(2)}deg`);
+      c._rx = s.rx.toFixed(2);
+      c._ry = s.ry.toFixed(2);
+      transformar(c);
       // profundidad: el contenido se adelanta hacia donde se inclina la tarjeta. Se escribe en el icono y
       // el dibujo, no como variable heredada en la tarjeta (eso recalculaba todo su contenido por imagen)
       const pr = `${(s.ry * 0.45).toFixed(1)}px ${(-s.rx * 0.45).toFixed(1)}px`;
@@ -274,7 +307,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
     if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
     // al pararse, la tarjeta que embestia vuelve a su sitio y a su capa
     if (!on && lungeI >= 0) { const s = st[lungeI]; lunge(s, 0); s.c.style.zIndex = s.z0 ?? ''; lungeI = -1; nextLunge = performance.now() + 1200; }
-    if (reduce.matches) for (const s of st) { s.c.style.setProperty('--rx', '0deg'); s.c.style.setProperty('--ry', '0deg'); }
+    if (reduce.matches) for (const s of st) { s.c._rx = s.c._ry = 0; transformar(s.c); }
   };
   const hero = $('.hero');
   if (hero) new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; sync(); }, { threshold: [0, 0.01] }).observe(hero);

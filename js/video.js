@@ -303,7 +303,7 @@ function reels(root) {
   );
   vids.forEach(v => io.observe(v));
   // la fuente se pone dos pantallas antes, para que el primer fotograma ya este al verse
-  vids.forEach(v => alAcercarse(v, () => { if (!v.src) { v.preload = 'metadata'; v.src = v.dataset.src; } return esperaMedia(v, 'loadeddata'); }));
+  vids.forEach(v => alAcercarse(v, () => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return esperaMedia(v); }));
   return { hide: () => vids.forEach(v => v.pause()) };
 }
 

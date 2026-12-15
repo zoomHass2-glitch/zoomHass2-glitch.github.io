@@ -143,7 +143,7 @@ function reproductor(el, reduce) {
   v.addEventListener('pause', () => { btn.innerHTML = svg(ICO.play); btn.setAttribute('aria-label', 'Reproducir'); });
   v.addEventListener('seeked', () => { if (!arrastrando) pintar(v.currentTime); });
 
-  const cargar = () => { if (!v.src) { v.poster = v.dataset.poster; v.src = v.dataset.src; v.preload = 'auto'; } return esperaMedia(v, 'canplay'); };
+  const cargar = () => { if (!v.src) { v.poster = v.dataset.poster; v.src = v.dataset.src; v.preload = 'auto'; } return esperaMedia(v); };
   const decidir = () => {
     if (visible && quiere) { cargar(); v.play().catch(() => {}); }
     else if (!v.paused) v.pause();
@@ -272,7 +272,7 @@ export function surface4(head, reduce) {
     poner(true);
     let sig = 2;
     const hilo = async () => { while (sig < cola.length) { await cargar(cola[sig++]); if (vista) poner(true); } };
-    await Promise.all([hilo(), hilo(), hilo(), hilo()]);
+    await Promise.all([hilo(), hilo(), hilo(), hilo(), hilo(), hilo()]);
   };
 
   const medir = () => {
@@ -423,8 +423,10 @@ export function surface4(head, reduce) {
     if (vista) { precargar(); poner(true); }
     tapar();
   }, { root: raizScroll(head), rootMargin: '50% 0px' }).observe(head);
-  // los 60 fotogramas pesan 1,1 MB: se piden con tres pantallas de antelacion, no al llegar
+  // los 60 fotogramas pesan 1,1 MB: se piden en cuanto se va la pantalla de carga (no compiten con ella),
+  // seis a la vez. Esperarlos a tres pantallas no bastaba: bajando rapido se veia el Surface con huecos
   alAcercarse(head, () => Promise.all([precargar(), rep.cargar()]), 3);
+  (window.__carga || Promise.resolve()).then(() => precargar());
   new ResizeObserver(() => { medir(); poner(true); }).observe(st);
   medir();
 }

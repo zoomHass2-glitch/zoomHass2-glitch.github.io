@@ -601,6 +601,10 @@ export function init(panel) {
   if (panel.querySelector('.process')) process(panel);
   identidades(panel);
   tituloDiseno(panel.querySelector('.panel-head .panel-title'));
+  // Animacion creativa (20 MB, con controles): al acercarse se precarga lo bastante para que el play arranque
+  // sin esperar. El navegador no baja el archivo entero, solo un colchon. Con ahorro de datos, nada.
+  const anim = panel.querySelector('.anim-video');
+  if (anim && !navigator.connection?.saveData) alAcercarse(anim, () => { anim.preload = 'auto'; anim.load(); return esperaMedia(anim); });
   return {
     show: () => ai.show(),
     hide: () => ai.hide(),

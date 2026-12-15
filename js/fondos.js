@@ -452,6 +452,11 @@ function tramos({ tira, reduce }) {
       // con la frontera fundida, la parte opaca empieza E px por debajo del borde
       if (it.a + (it.funde ? E : 0) <= st && it.b >= st + H) tapada = true;
       poner(it, it.top < st + H && it.bot > st ? 1 : 0);
+      // la mascara del degradado solo hace falta con su franja (2E px arriba o abajo) dentro de la ventana:
+      // fuera de ella es negra entera y no cambia un pixel, pero obliga al compositor a pintar la capa
+      // entera en una superficie aparte y mezclarla en cada fotograma del scroll
+      const borde = (it.funde && it.top + 2 * E > st && it.top < st + H) || (it.alarga && it.bot - 2 * E < st + H && it.bot > st);
+      if (borde !== it.borde) { it.borde = borde; it.capa.classList.toggle('borde', borde); }
       if (it.vid) gestionar(it);
     }
     // de arriba (la ultima del DOM, que se pinta encima) hacia abajo: lo que queda bajo una capa opaca se oculta
@@ -597,10 +602,11 @@ function tramos({ tira, reduce }) {
       },
     };
   }
-  // los videos de fondo tambien pasan por la cola de carga: se piden por orden de cercania
+  // los videos de fondo tambien pasan por la cola de carga: se piden por orden de cercania, y la cola no pasa
+  // al siguiente hasta que este puede reproducirse seguido (con solo el primer fotograma entraba en vista y se paraba)
   for (const it of items) if (it.vid) encolar(it.tr.scrs, () => {
     if (!it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
-    return esperaMedia(it.vid, 'loadeddata');
+    return esperaMedia(it.vid);
   });
   return { stop() { cancelAnimationFrame(raf); ro.disconnect(); } };
 }

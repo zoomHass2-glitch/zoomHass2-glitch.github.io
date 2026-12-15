@@ -2,6 +2,7 @@ import { alAcabarResize } from './quieto.js';
 // Portada: entrada animada, orbita de las cuatro tarjetas alrededor del retrato, paralaje y botones con iman.
 // Composicion y tiempos sacados del segundo cerebro (notas de AyzZ The Designer).
 import { encolar, esperaMedia } from './cerca.js';
+import { transformar } from './tarjeta.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -153,7 +154,9 @@ function portadaYa({ reduce }) {
   const put = (i, x, y, s, shade, z) => {
     const c = items[i];
     c.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-    c.style.transform = `scale(${s.toFixed(3)}) perspective(1000px) translateZ(var(--tz, 0px)) rotateX(var(--rx)) rotateY(var(--ry))`;
+    // la inclinacion y el avance los pone main.js (js/tarjeta.js compone el transform entero)
+    c._pre = `scale(${s.toFixed(3)}) perspective(1000px) `;
+    transformar(c);
     shades[i].style.opacity = shade.toFixed(3);
     if (z !== zs[i]) c.style.zIndex = zs[i] = z;
   };
@@ -181,7 +184,7 @@ function portadaYa({ reduce }) {
   const place = now => {
     // En movil las tarjetas van en rejilla (CSS): se limpia la orbita una vez
     if (mobQ.matches) {
-      if (!flat) items.forEach((c, i) => { c.style.translate = ''; c.style.zIndex = zs[i] = ''; c.style.transform = ''; shades[i].style.opacity = 0; });
+      if (!flat) items.forEach((c, i) => { c.style.translate = ''; c.style.zIndex = zs[i] = ''; c._pre = null; transformar(c); shades[i].style.opacity = 0; });
       flat = true;
       done = true;
       return;

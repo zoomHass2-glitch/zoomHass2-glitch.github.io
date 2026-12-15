@@ -82,7 +82,7 @@ html.quick { --T: 0ms; }
   inset: 0;
   z-index: 3;
   display: block;
-  border-radius: inherit;
+  border-radius: var(--hc-r);
   background: #08080c;
   opacity: 0;
   pointer-events: none;
@@ -135,15 +135,19 @@ html.quick { --T: 0ms; }
   grid-template-rows: auto auto auto auto;
   gap: 2px;
   padding: 14px 16px 16px;
-  border-radius: 20px;
+  --hc-r: 20px;
+  border-radius: var(--hc-r);
   pointer-events: auto;
   /* azul marino del fondo (no gris neutro), opaca: en el vuelo una tarjeta pasa sobre otra y no
      debe transparentar su texto. El color del area va en un filo arriba, el icono y el dibujo */
   border: 1px solid rgb(140 170 255 / 0.12);
   border-top-color: color-mix(in oklch, var(--c) 70%, transparent);
-  background:
+  /* el fondo y el radio van en variables que la tapa, el destello y la sombra usan: con inherit explicito
+     cualquier cambio de la tarjeta (su transform en cada fotograma) recalculaba todos sus hijos */
+  --hc-fondo:
     radial-gradient(110% 70% at 50% 0%, color-mix(in oklch, var(--c) 13%, transparent), transparent 70%),
     linear-gradient(180deg, rgb(13 24 44), var(--card));
+  background: var(--hc-fondo);
   box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.04);
   scale: var(--in);
   transform: perspective(1000px) translateZ(var(--tz, 0px)) rotateX(var(--rx)) rotateY(var(--ry));
@@ -335,7 +339,8 @@ html.go .hero-kicker, html.go .hero-hint { animation: up 0.9s var(--e) calc(var(
     position: relative;
     width: auto;
     padding: 11px 12px 12px;
-    border-radius: 16px;
+    --hc-r: 16px;
+    border-radius: var(--hc-r);
     scale: none;
     filter: none;
     transform: perspective(800px) translateZ(var(--tz, 0px)) rotateX(var(--rx)) rotateY(var(--ry));
@@ -417,7 +422,7 @@ html.entrada-hecha .orbit .hc-beam { animation: hc-beam 4.4s linear infinite, hc
   inset: 2.5px;
   z-index: 1;
   border-radius: 17.5px;
-  background: inherit;
+  background: var(--hc-fondo);
   pointer-events: none;
 }
 .orbit .hc-glare { z-index: 3; opacity: 0.1; }
@@ -427,7 +432,7 @@ html.entrada-hecha .orbit .hc-beam { animation: hc-beam 4.4s linear infinite, hc
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  border-radius: inherit;
+  border-radius: var(--hc-r);
   background:
     radial-gradient(90% 70% at 50% 0%, color-mix(in oklch, var(--c) 42%, transparent), transparent 70%),
     radial-gradient(120% 60% at 50% 110%, color-mix(in oklch, var(--c2) 26%, transparent), transparent 70%);

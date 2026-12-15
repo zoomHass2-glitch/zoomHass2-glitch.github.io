@@ -3,8 +3,13 @@
 // seccion por la que se entra (la portada o la del enlace) y deja encajadas e iniciadas sus pantallas.
 // - El orbe se dibuja en un hilo aparte (OffscreenCanvas en un Worker): el trabajo del hilo principal ya no
 //   lo congela. Sin Worker, con movimiento reducido o en modo ligero, va un disco en CSS.
-// - Cualquier modulo registra lo que la carga debe esperar con window.__cargaTarea(promesa, extra).
-//   Las tareas normales se esperan hasta el tope (4,5 s desde que se abrio la pagina); las extra, hasta 2,5 s.
+// - Cualquier modulo registra lo que la carga debe esperar con window.__cargaTarea(promesa, extra, larga).
+//   Las tareas normales se esperan hasta el tope (4,5 s desde que se abrio la pagina); las extra, hasta 2,5 s;
+//   las largas, hasta 4,6 s. Largas son la preparacion de toda la web (js/main.js: iniciar las secciones y
+//   encajar todas las pantallas): en un equipo lento era trabajo de cientos de milisegundos que caia en mitad
+//   del primer recorrido y lo trababa. Se aprovecha la carga para hacerlo, pero sin pasar de 5 s: sale como
+//   tarde a los 4,6 s y, con el orbe recogiendose (0,38 s), a los 5 s ya no esta. Lo que no haya terminado
+//   sigue despues, en ratos libres y por orden de cercania.
 // - Dura al menos 0,9 s. Al terminar, el orbe se recoge y vuela al logo; window.__carga se resuelve y la
 //   portada arranca su entrada.
 // Es un script clasico, sin modulo, para que corra antes que main.js.
@@ -16,15 +21,17 @@
 
   // ---------- Tareas que la carga espera ----------
   var tareas = [], hechas = 0, cambio = function () {};
-  window.__cargaTarea = function (p, extra) {
+  // EXTRA, MAX y MAXP cuentan desde que se abrio la pagina (ver Espera, abajo)
+  var MIN = 900, EXTRA = 2500, MAX = 4500, MAXP = 4600;
+  window.__cargaTarea = function (p, extra, larga) {
     if (!p || !p.then) return p;
-    var t = { extra: !!extra, ok: false };
+    var t = { extra: !!extra, larga: !!larga, ok: false };
     tareas.push(t);
     cambio();
     var hecho = function () { if (!t.ok) { t.ok = true; hechas++; cambio(); } };
     p.then(hecho, hecho);
-    // ninguna tarea retiene la carga mas de 8 s aunque su promesa no termine nunca
-    setTimeout(hecho, 8000);
+    // ninguna tarea retiene la carga mas de 8 s (las largas, hasta su tope) aunque su promesa no termine nunca
+    setTimeout(hecho, larga ? MAXP : 8000);
     return p;
   };
 
@@ -67,11 +74,13 @@
   var barra = root.appendChild(document.createElement('i'));
   barra.className = 'ld-barra';
   barra.setAttribute('aria-hidden', 'true');
-  var cargadaYa = false, fuentesYa = false;
+  var cargadaYa = false, fuentesYa = false, avance = 0;
   var progreso = function () {
     var total = tareas.length + 2, n = hechas + (cargadaYa ? 1 : 0) + (fuentesYa ? 1 : 0);
-    // nunca llega al final antes de salir: el ultimo tramo lo pone la salida
-    barra.style.transform = 'scaleX(' + Math.min(0.94, 0.06 + 0.88 * (n / total)).toFixed(3) + ')';
+    // nunca llega al final antes de salir: el ultimo tramo lo pone la salida. Y nunca retrocede: una tarea
+    // registrada tarde sube el total
+    avance = Math.max(avance, Math.min(0.94, 0.06 + 0.88 * (n / total)));
+    barra.style.transform = 'scaleX(' + avance.toFixed(3) + ')';
   };
 
   // ---------- Orbe ----------
@@ -99,9 +108,8 @@
   } else root.classList.add('ld-sin-gl');
 
   // ---------- Espera ----------
-  // EXTRA y MAX cuentan desde que se abrio la pagina (performance.now), no desde este script: con red lenta
-  // el script llega tarde y la espera total se alargaba a 12 s. MIN si cuenta desde aqui: el orbe se ve 0,9 s
-  var MIN = 900, EXTRA = 2500, MAX = 4500;
+  // EXTRA, MAX y MAXP cuentan desde que se abrio la pagina (performance.now), no desde este script: con red
+  // lenta el script llega tarde y la espera total se alargaba a 12 s. MIN si cuenta desde aqui: el orbe se ve 0,9 s
   var cargada = new Promise(function (r) { document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }); });
   cargada.then(function () { cargadaYa = true; progreso(); });
   // las hojas de fuentes ya no retienen el pintado: se espera a que esten puestas (load) y a la del nombre
@@ -114,9 +122,11 @@
     if (listo) return;
     var ahora = performance.now(), t = ahora - t0;
     if (t < MIN) return;
-    if (ahora >= MAX) return salir();
+    if (ahora >= MAXP) return salir();
+    var faltan = tareas.some(function (x) { return !x.ok && (x.larga || (ahora < MAX && (!x.extra || ahora < EXTRA))); });
+    // pasado MAX solo retienen las largas (ni la pagina ni las fuentes)
+    if (ahora >= MAX && !faltan) return salir();
     if (!cargadaYa || !fuentesYa) return;
-    var faltan = tareas.some(function (x) { return !x.ok && (!x.extra || ahora < EXTRA); });
     if (!faltan) salir();
   };
   cambio = function () { progreso(); mirar(); };

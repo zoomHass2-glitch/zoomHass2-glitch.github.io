@@ -1874,6 +1874,10 @@ html.deck .scr.is-near:not(.is-on):not(.is-leaving) { translate: 0 200vh; }
   transition: opacity 0.9s ease;
 }
 html[data-area='inicio'] .bg-liquid { opacity: 1; }
+/* con un muro de seccion tapando la ventana (js/fondos.js) las ondas ya estan en pausa y solo asomaban un 10 %
+   tras el video del muro: sin pintarlas el compositor por software se ahorra una capa de pantalla entera por
+   fotograma (las capas fijas de seccion ya se ocultaban en ese caso) */
+html.fondo-tapado .bg-liquid { visibility: hidden; }
 
 /* ---------- Fondo propio de cada pantalla (js/fondos.js) ----------
    Un canvas pequeno que el navegador amplia: el escalado suave hace de desenfoque sin filtros.
@@ -2069,7 +2073,7 @@ html.deck .fondo-tramo.fondo-muro { position: absolute; inset: auto 0; z-index: 
 html.deck .fondo-tramo.fondo-muro.funde { --m: linear-gradient(#0000, #000 var(--funde, 240px)); }
 html.deck .fondo-tramo.fondo-muro.alarga { --m: linear-gradient(#000 calc(100% - var(--funde, 240px)), #0000); }
 html.deck .fondo-tramo.fondo-muro.funde.alarga { --m: linear-gradient(#0000, #000 var(--funde, 240px), #000 calc(100% - var(--funde, 240px)), #0000); }
-html.deck .fondo-tramo.fondo-muro:is(.funde, .alarga) { -webkit-mask-image: var(--m); mask-image: var(--m); }
+html.deck .fondo-tramo.fondo-muro:is(.funde, .alarga).borde { -webkit-mask-image: var(--m); mask-image: var(--m); }
 /* muro grabado: video alto, arriba del tramo, estirado al ancho (el alto lo pone fondos.js) */
 html.deck .fondo-muro .fondo-vista > video { object-fit: fill; }
 html.deck .fondo-vista > :is(canvas, video) { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }

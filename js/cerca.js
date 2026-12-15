@@ -5,7 +5,8 @@
 // - Fondo: cuando no hay nada urgente, la cola sigue con lo mas cercano (FONDO a la vez), asi la web entera
 //   acaba precargada. Con ahorro de datos o red 2g/3g el fondo se limita a 4 pantallas.
 // - Durante la pantalla de carga, lo que se ve al entrar retiene la carga y lo de las 2 pantallas
-//   siguientes la alarga como extra (window.__cargaTarea en js/carga.js).
+//   siguientes la alarga como extra (window.__cargaTarea en js/carga.js). El fondo no empieza hasta que
+//   terminan la carga y el evento load.
 // En escritorio la pagina se desplaza dentro de la tira (.tira con overflow), no en la ventana: las
 // distancias se miden contra ese contenedor.
 export function raizScroll(el) {
@@ -20,7 +21,11 @@ const justa = () => !!cx.saveData || /2g|3g/.test(cx.effectiveType || '');
 const URG = 3, FONDO = 2;
 const pend = [];
 let activos = 0, enCarga = !!window.__carga, prog = 0;
-(window.__carga || Promise.resolve()).then(() => { enCarga = false; pedir(); });
+// el fondo espera a la pantalla de carga y tambien al evento load: la carga puede irse por su tope antes de
+// que la pagina termine, y cada descarga de fondo que empieza antes de load lo retrasa (con la web entera
+// precargandose, el navegador seguia dando la pagina por cargando 20 o 30 s, con la pestana girando)
+const cargada = new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+Promise.all([window.__carga, cargada]).then(() => { enCarga = false; pedir(); });
 
 // rectangulo de un elemento, de una lista (union) o de una funcion
 const caja = el => {
@@ -78,8 +83,9 @@ function pedir() {
     if (!pend.length) return;
     for (const it of pend) it.d = distancia(it);
     pend.sort((a, b) => a.d - b.d);
+    const extra = enCarga ? 0 : anticipo();
     for (const it of [...pend]) {
-      const urgente = it.d <= it.pantallas;
+      const urgente = it.d <= it.pantallas + extra;
       if (urgente && activos < URG) { lanzar(it); continue; }
       if (enCarga || activos >= FONDO) break;
       if (justa() && it.d > 4) break;
@@ -87,8 +93,26 @@ function pedir() {
     }
   });
 }
+// Velocidad de desplazamiento en pantallas por segundo. La distancia urgente crece con ella: lo que vas a
+// alcanzar en los proximos 2,5 s se pide ya. A 3 pantallas por segundo, `pantallas` (2,5) daba menos de un
+// segundo de margen y un video entraba en vista sin el colchon para reproducirse seguido.
+let vel = 0, yAnt = null, tAnt = 0;
+const ADELANTO = 2.5, ADELANTO_MAX = 10;
+const medirVel = e => {
+  const t = e.target === document ? document.scrollingElement : e.target;
+  if (!t || typeof t.scrollTop !== 'number') return;
+  const ahora = performance.now(), y = t.scrollTop;
+  if (yAnt !== null && ahora > tAnt) {
+    const v = Math.abs(y - yAnt) / innerHeight / ((ahora - tAnt) / 1000);
+    // sube enseguida y baja despacio: un tiron entre dos eventos no debe dejar la cola sin anticipacion
+    vel = v > vel ? v : vel * 0.8 + v * 0.2;
+  }
+  yAnt = y; tAnt = ahora;
+};
+const anticipo = () => (performance.now() - tAnt > 1200 ? 0 : Math.min(ADELANTO_MAX, vel * ADELANTO));
+
 // al desplazarse cambia el orden: se revisa como mucho cuatro veces por segundo
-addEventListener('scroll', () => { if (!prog) prog = setTimeout(() => { prog = 0; pedir(); }, 250); }, { passive: true, capture: true });
+addEventListener('scroll', e => { medirVel(e); if (!prog) prog = setTimeout(() => { prog = 0; pedir(); }, 250); }, { passive: true, capture: true });
 addEventListener('resize', () => pedir());
 
 // encola fn (que puede devolver una promesa: la cola espera a que termine para pedir la siguiente)

@@ -157,7 +157,13 @@ export function deck({ bg, reduce, ensure }) {
       s.style.contentVisibility = '';
     }
   }
-  const fit = (s, forzar = false) => { const g = fitPasos(s, forzar); while (!g.next().done); };
+  // encaje a medias del encaje previo (abajo): si hace falta ya esa pantalla, se termina el que va por la
+  // mitad (empezar otro no haria nada: la pantalla ya lleva su clave)
+  let aMedias = null;
+  const fit = (s, forzar = false) => {
+    if (aMedias?.s === s) { const g = aMedias.g; aMedias = null; while (!g.next().done); if (!forzar) return; }
+    const g = fitPasos(s, forzar); while (!g.next().done);
+  };
   function* encaja(s, w, K) {
     s.style.paddingInline = '';
     s.classList.remove('is-alta');
@@ -613,52 +619,80 @@ export function deck({ bg, reduce, ensure }) {
   }
 
   // Encaje previo: tras la carga, en tiempo muerto, una pantalla cada vez y empezando por las mas
-  // cercanas, para que al llegar a cualquiera ya este encajada. Nunca mientras se desplaza la tira.
+  // cercanas, para que al llegar a cualquiera ya este encajada.
+  // Mientras se desplaza la tira tambien avanza, pero solo con las que estan por llegar (hasta 3 pantallas
+  // mas alla de las vivas) y de paso en paso (una maqueta de esa pantalla), cediendo el hilo entre uno y
+  // otro: si no, la pantalla llegaba sin encajar y setNear la encajaba entera dentro del evento de scroll
+  // (con la CPU de un televisor, de 0,25 a 0,45 s de tiron)
   if (unica) {
-    let ultimoScroll = 0, pendiente = 0;
-    tiras[0].addEventListener('scroll', () => (ultimoScroll = performance.now()), { passive: true });
+    let ultimoScroll = 0, pendiente = 0, activo = false;
     const ocioso = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 200));
     const siguiente = () => {
       pendiente = 0;
-      if (performance.now() - ultimoScroll < 600) { pendiente = setTimeout(programar, 600); return; }
+      const prisa = performance.now() - ultimoScroll < 600;
       const { clave } = escala();
-      const falta = screens.filter(s => s !== hero && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
+      const falta = screens.filter((s, i) => s !== hero && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave && (!prisa || Math.abs(i - cur) <= RADIO + 3))
         .sort((a, b) => Math.abs(screens.indexOf(a) - cur) - Math.abs(screens.indexOf(b) - cur));
-      if (!falta.length) return;
-      // a pasos de menos de 8 ms cediendo el hilo: una pantalla entera de una vez bloqueaba hasta 0,4 s y,
-      // si coincidia con el primer gesto de desplazar, daba un tiron. Si se empieza a desplazar a mitad, se
-      // termina de golpe: la pantalla no puede quedarse a medio encajar
-      const g = fitPasos(falta[0]);
+      if (!falta.length) { if (prisa) pendiente = setTimeout(programar, 600); return; }
+      // a pasos de menos de 8 ms cediendo el hilo (desplazando, de uno en uno): una pantalla entera de una
+      // vez bloqueaba hasta 0,4 s
+      const s = falta[0], g = fitPasos(s);
+      aMedias = { s, g };
       pendiente = 1;
       const paso = () => {
+        // fit() la termino por su cuenta (setNear)
+        if (aMedias?.g !== g) { pendiente = 0; programar(); return; }
         const t = performance.now(), prisa = t - ultimoScroll < 600;
         let r;
-        do r = g.next(); while (!r.done && (prisa || performance.now() - t < 8));
-        if (r.done) { pendiente = 0; programar(); } else setTimeout(paso, 0);
+        do r = g.next(); while (!r.done && !prisa && performance.now() - t < 8);
+        if (r.done) { aMedias = null; pendiente = 0; programar(); } else setTimeout(paso, 0);
       };
       paso();
     };
-    const programar = () => { if (!pendiente) pendiente = ocioso(siguiente, { timeout: 3000 }); };
-    // empieza cuando termina la entrada de la portada (el cargador se va y las tarjetas vuelan unos 5 s):
-    // cada encaje bloquea el hilo decenas de milisegundos y, si coincidia con el vuelo, lo trababa
-    (window.__carga || Promise.resolve()).then(() => setTimeout(programar, document.documentElement.classList.contains('quick') ? 1500 : 5600));
+    const programar = () => {
+      if (!activo || pendiente) return;
+      pendiente = performance.now() - ultimoScroll < 600 ? setTimeout(siguiente, 0) : ocioso(siguiente, { timeout: 3000 });
+    };
+    tiras[0].addEventListener('scroll', () => { ultimoScroll = performance.now(); programar(); }, { passive: true });
+    // sin desplazar, empieza cuando termina la entrada de la portada (el cargador se va y las tarjetas vuelan
+    // unos 5 s): cada encaje bloquea el hilo decenas de milisegundos y, si coincidia con el vuelo, lo trababa.
+    // Si se desplaza antes, empieza ya: la portada se esta yendo y lo que llega son las pantallas
+    (window.__carga || Promise.resolve()).then(() => {
+      setTimeout(() => { activo = true; programar(); }, document.documentElement.classList.contains('quick') ? 1500 : 5600);
+      tiras[0].addEventListener('scroll', () => { if (!activo) { activo = true; programar(); } }, { passive: true, once: true });
+    });
     alAcabarResize(() => setTimeout(programar, 800));
   }
 
   // Encaje de las pantallas mas cercanas a la actual (hasta RADIO + 2 a cada lado), de una en una cediendo
   // el hilo entre medias. La carga lo espera como extra: lo pesado se hace mientras ella se ve.
-  const encajarCerca = async () => {
+  // Con radio Infinity (calentar) son todas: la carga lo espera como tareas largas (js/main.js), y tras
+  // avisa de cada pantalla encajada para que la barra avance. Sin esto, la pantalla que llegaba sin encajar se encajaba en el propio evento de
+  // scroll (setNear) y, con la CPU de un televisor, bloqueaba hasta medio segundo en mitad del recorrido.
+  const encajarCerca = async (radio = RADIO + 2, tras, hasta = Infinity) => {
     const { clave } = escala();
     // con enlace a una seccion, el desplazamiento hasta ella aun no ha movido cur: se parte del destino
     const c = start > 0 ? start : cur;
-    const lista = screens.filter((s, i) => s !== hero && Math.abs(i - c) <= RADIO + 2 && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
+    const lista = screens.filter((s, i) => s !== hero && Math.abs(i - c) <= radio && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
       .sort((a, b) => Math.abs(screens.indexOf(a) - c) - Math.abs(screens.indexOf(b) - c));
-    for (const s of lista) { fit(s); await new Promise(r => setTimeout(r, 0)); }
+    // con tope (la carga se va como tarde a los 4,6 s) no empieza una pantalla que no le de tiempo a encajar, estimada por
+    // la que mas ha tardado (la primera, 0,2 s: con la CPU de un televisor una pantalla cuesta de 0,1 a 0,2);
+    // lo que falte lo hace el encaje previo de arriba, en ratos libres
+    let dur = 200;
+    for (const s of lista) {
+      if (hasta < Infinity && (performance.now() + dur > hasta || !document.documentElement.classList.contains('cargando'))) break;
+      const t = performance.now();
+      fit(s);
+      dur = Math.max(dur, performance.now() - t);
+      await new Promise(r => setTimeout(r, 0)); tras?.();
+    }
   };
   return {
     go,
     goTo,
-    encajarCerca,
+    encajarCerca: () => encajarCerca(),
+    calentar: (tras, hasta) => encajarCerca(Infinity, tras, hasta),
+    porEncajar: () => screens.filter(s => s !== hero && s.querySelector(':scope > .scr-in')).length,
     index: () => cur,
     fitAll: () => encajar(),
   };
