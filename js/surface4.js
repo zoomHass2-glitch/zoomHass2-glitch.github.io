@@ -253,6 +253,8 @@ export function surface4(head, reduce) {
   const cargar = i => new Promise(r => {
     const im = new Image();
     im.decoding = 'async';
+    // prioridad alta: con internet real compartian el ancho de banda con los videos y algunos tardaban 2 s
+    im.fetchPriority = 'high';
     im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { imgs[i] = im; listos++; r(); }); };
     im.onerror = r;
     im.src = `assets/img/s4/f${String(i).padStart(2, '0')}.webp`;
@@ -270,9 +272,8 @@ export function surface4(head, reduce) {
     precargado = true;
     await Promise.all(cola.slice(0, 2).map(cargar));
     poner(true);
-    let sig = 2;
-    const hilo = async () => { while (sig < cola.length) { await cargar(cola[sig++]); if (vista) poner(true); } };
-    await Promise.all([hilo(), hilo(), hilo(), hilo(), hilo(), hilo()]);
+    // el resto, todos pedidos a la vez (HTTP/2 los lleva por una sola conexion), en el orden de grueso a fino
+    await Promise.all(cola.slice(2).map(i => cargar(i).then(() => { if (vista) poner(true); })));
   };
 
   const medir = () => {
@@ -424,7 +425,7 @@ export function surface4(head, reduce) {
     tapar();
   }, { root: raizScroll(head), rootMargin: '50% 0px' }).observe(head);
   // los 60 fotogramas pesan 1,1 MB: se piden en cuanto se va la pantalla de carga (no compiten con ella),
-  // seis a la vez. Esperarlos a tres pantallas no bastaba: bajando rapido se veia el Surface con huecos
+  // todos a la vez y con prioridad alta. Esperarlos a tres pantallas no bastaba: bajando rapido se veia el Surface con huecos
   alAcercarse(head, () => Promise.all([precargar(), rep.cargar()]), 3);
   (window.__carga || Promise.resolve()).then(() => precargar());
   new ResizeObserver(() => { medir(); poner(true); }).observe(st);
