@@ -1010,7 +1010,8 @@ html.deck #automatizacion .auto-head .panel-lede { font-size: clamp(15px, calc(1
 .ai-layers li.on::before { background: #2b8cff; border-color: #2b8cff; }
 .ai-layers li.cur { background: #3d4c63; color: #fff; }
 .ai-status { display: flex; justify-content: space-between; gap: 12px; height: 26px; align-items: center; padding: 0 12px; background: #2b2b2b; border-top: 1px solid var(--ai-line); color: #a8a8a8; font-size: 11px; }
-.ai-st-step { font-family: var(--f-mono); }
+.ai-st-tool { flex-shrink: 0; white-space: nowrap; }
+.ai-st-step { font-family: var(--f-mono); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 2.1: la misma ventana pasa de Illustrator a Photoshop */
 .ai-win.is-ps .solo-ai, .ai-win:not(.is-ps) .solo-ps { display: none; }
 .ai-win.is-ps .ai-logo { background: #001e36; color: #31a8ff; box-shadow: inset 0 0 0 1.5px #31a8ff; }

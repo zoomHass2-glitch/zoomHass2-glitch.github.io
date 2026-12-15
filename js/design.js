@@ -299,7 +299,7 @@ function aiWindow(win) {
     win.style.setProperty('--ai-stroke', '#fff');
     capas(['relleno'], ['relleno']);
     relleno.classList.add('on');
-    stStep.textContent = 'Capa > Nueva capa de relleno > Color uniforme';
+    stStep.textContent = 'Nueva capa de relleno > Color uniforme';
     await wait(1200);
     forma.classList.add('on');
     const colocar = caja(forma.getBBox(), true);
@@ -319,13 +319,13 @@ function aiWindow(win) {
     grad.classList.add('on');
     win.querySelector('[data-l="capa1"]').classList.add('con-fx');
     capas(['relleno', 'capa1', 'fx-deg'], ['capa1']);
-    stStep.textContent = 'Superposición de degradado: negro, blanco, 90°';
+    stStep.textContent = 'Degradado: negro a blanco, 90°';
     await wait(2000);
     fxRow('degradado').classList.remove('sel');
     fxRow('bisel').classList.add('on', 'sel');
     finalImg.classList.add('show');
     capas(['relleno', 'capa1', 'fx-deg', 'fx-bisel'], ['capa1']);
-    stStep.textContent = 'Bisel y relieve: contorno de brillo Resource Boy 01';
+    stStep.textContent = 'Bisel y relieve: Resource Boy 01';
     await wait(2600);
     fx.classList.remove('on');
     capas(['relleno', 'capa1', 'fx-deg', 'fx-bisel']);

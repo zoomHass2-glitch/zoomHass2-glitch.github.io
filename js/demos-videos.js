@@ -5,13 +5,13 @@ export const DEMOS = {
       "src": "assets/video/demos/ventana21-d.mp4",
       "ancho": 1012,
       "alto": 503,
-      "segundos": 28.1
+      "segundos": 26.17
     },
     "m": {
       "src": "assets/video/demos/ventana21-m.mp4",
       "ancho": 358,
       "alto": 534,
-      "segundos": 26.47
+      "segundos": 25.07
     }
   },
   "dibujo-automatizacion": {
@@ -169,13 +169,13 @@ export const DEMOS = {
       "src": "assets/video/demos/ventana21-d-en.mp4",
       "ancho": 1012,
       "alto": 503,
-      "segundos": 25.67
+      "segundos": 26.13
     },
     "m": {
       "src": "assets/video/demos/ventana21-m-en.mp4",
       "ancho": 358,
       "alto": 534,
-      "segundos": 26.03
+      "segundos": 25.97
     }
   },
   "cinta-en": {

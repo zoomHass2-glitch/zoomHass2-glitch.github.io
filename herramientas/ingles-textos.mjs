@@ -114,10 +114,10 @@ export const JS = [
   ["'Trazado cerrado'", "'Closed path'"],
   ["'Selección (V)'", "'Selection (V)'"],
   ["'Edición > Copiar (Ctrl+C)'", "'Edit > Copy (Ctrl+C)'"],
-  ["'Capa > Nueva capa de relleno > Color uniforme'", "'Layer > New Fill Layer > Solid Color'"],
+  ["'Nueva capa de relleno > Color uniforme'", "'Layer > New Fill Layer > Solid Color'"],
   ["'Capa > Estilo de capa'", "'Layer > Layer Style'"],
-  ["'Superposición de degradado: negro, blanco, 90°'", "'Gradient Overlay: black, white, 90°'"],
-  ["'Bisel y relieve: contorno de brillo Resource Boy 01'", "'Bevel and Emboss: gloss contour Resource Boy 01'"],
+  ["'Degradado: negro a blanco, 90°'", "'Gradient Overlay: black, white, 90°'"],
+  ["'Bisel y relieve: Resource Boy 01'", "'Bevel and Emboss: Resource Boy 01'"],
   ["'Pluma (P)'", "'Pen (P)'"],
   ["`Ancla ${k} de ${ANCLAS}`", "`Anchor ${k} of ${ANCLAS}`"],
   ["`${H_AI.length} trazados seleccionados`", "`${H_AI.length} paths selected`"],
@@ -138,6 +138,9 @@ export const JS = [
   ["'Vídeo'", "'Video'"],
   ["aria-label=\"Abrir la web ${", "aria-label=\"Open the website ${"],
   ["<span class=\"pieza-tag\">Web en vivo<svg", "<span class=\"pieza-tag\">Live site<svg"],
+
+  // menu.js: miniaturas de cada seccion capturadas de la version inglesa
+  ['<img src="assets/img/menu/${id}.webp"', '<img src="assets/img/menu/en/${id}.webp"'],
 
   // demo-video.js: las demos con texto (ventana de Illustrator, cinta) usan su grabacion en ingles (clave -en,
   // herramientas/grabar con IDIOMA=en); sin ella van en vivo, nunca con la grabacion en espanol
@@ -438,6 +441,10 @@ export const JS = [
 ];
 
 export const HTML = [
+  // carta holografica con sus textos en ingles (la mascara del brillo en el CSS solo usa la silueta, igual en los dos)
+  ["assets/img/carta-holografica-automatizacion-n8n", "assets/img/holographic-card-automation-n8n"],
+  // imagen para redes capturada de la portada inglesa
+  ["assets/img/hassiel-alexander-portafolio.jpg", "assets/img/hassiel-alexander-portfolio-en.jpg"],
   // cabecera
   ['<html lang="es">', '<html lang="en">'],
   ['<a class="lang" href="/en" hreflang="en" lang="en" aria-label="English version">EN</a>', '<a class="lang" href="/" hreflang="es" lang="es" aria-label="Versión en español">ES</a>'],

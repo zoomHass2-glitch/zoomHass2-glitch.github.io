@@ -204,7 +204,7 @@ export const DRIBBBLE = [
  {
   "id": "27001570",
   "cat": "web",
-  "title": "Modern Art Museum Website â€” Exhibition Landing Page",
+  "title": "Modern Art Museum Website: Exhibition Landing Page",
   "user": "",
   "href": "https://dribbble.com/shots/27001570-Modern-Art-Museum-Website-Exhibition-Landing-Page",
   "img": "https://cdn.dribbble.com/userupload/46447763/file/d395a3704496ef9eb17d596664a2b804.png?format=webp&resize=800x600&vertical=center"
@@ -276,7 +276,7 @@ export const DRIBBBLE = [
  {
   "id": "27253505",
   "cat": "web",
-  "title": "Boutique Retreat Landing Page â€” Travel Website UI",
+  "title": "Boutique Retreat Landing Page: Travel Website UI",
   "user": "",
   "href": "https://dribbble.com/shots/27253505-Boutique-Retreat-Landing-Page-Travel-Website-UI",
   "img": "https://cdn.dribbble.com/userupload/47298822/file/c445d8bb5042ac839cf0cf918ba71f25.jpg?format=webp&resize=800x600&vertical=center"
