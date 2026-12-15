@@ -103,7 +103,8 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
 // una cosa cada vez con el navegador libre. Cada seccion pasa sus imagenes a la cola de carga.
 {
   const ids = Object.keys(panels).filter(id => loaders[id]);
-  const destino = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const ancla = decodeURIComponent(location.hash.slice(1));
+  const destino = location.hash.length > 1 && document.getElementById({ design: 'diseno', automation: 'automatizacion', contact: 'contacto' }[ancla] || ancla);
   const entrada = Math.max(0, ids.indexOf(destino?.closest?.('.panel')?.id));
   const orden = ids.map((id, i) => [id, Math.abs(i - entrada) + (i < entrada ? 0.5 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   const libre = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));

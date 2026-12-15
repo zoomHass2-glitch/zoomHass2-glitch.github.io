@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://hassielestilo.com/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
-    <image:image><image:loc>https://hassielestilo.com/assets/img/og.jpg</image:loc></image:image>
-    <image:image><image:loc>https://hassielestilo.com/assets/img/hassiel.webp</image:loc></image:image>
+    <xhtml:link rel="alternate" hreflang="es" href="https://hassielestilo.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hassielestilo.com/en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hassielestilo.com/"/>
+    <image:image><image:loc>https://hassielestilo.com/assets/img/hassiel-alexander-portafolio.jpg</image:loc></image:image>
+    <image:image><image:loc>https://hassielestilo.com/assets/img/hassiel-alexander-disenador-grafico.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://hassielestilo.com/en</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://hassielestilo.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hassielestilo.com/en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hassielestilo.com/"/>
+    <image:image><image:loc>https://hassielestilo.com/assets/img/hassiel-alexander-portafolio.jpg</image:loc></image:image>
+    <image:image><image:loc>https://hassielestilo.com/assets/img/hassiel-alexander-disenador-grafico.webp</image:loc></image:image>
   </url>
 </urlset>

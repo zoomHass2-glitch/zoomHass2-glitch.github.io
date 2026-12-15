@@ -562,7 +562,10 @@ export function deck({ bg, reduce, ensure }) {
   }
 
   /* ---------- navegacion por zonas ---------- */
+  // nombres en ingles de las anclas (la version /en los usa en sus enlaces)
+  const ALIAS = { design: 'diseno', automation: 'automatizacion', contact: 'contacto' };
   const indexOf = id => {
+    id = ALIAS[id] || id;
     if (!id || id === 'top' || id === 'hub') return 0;
     if (id === 'contacto') return n - 1;
     const el = document.getElementById(id);

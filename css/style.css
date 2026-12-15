@@ -127,7 +127,12 @@ svg use { pointer-events: none; }
   top: 14px;
   left: var(--gutter);
 }
+.top { display: flex; align-items: center; gap: 12px; }
 .brand { display: block; width: 44px; height: 44px; border-radius: 8px; }
+/* idioma: la otra version de la pagina (/en o /) */
+.lang { display: grid; place-items: center; min-width: 40px; height: 30px; padding: 0 10px; border: 1px solid rgb(255 255 255 / 0.16); border-radius: 999px; background: rgb(10 10 15 / 0.55); color: var(--ink-2, #c9c9d4); font: 600 11px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.14em; text-decoration: none; transition: color 0.2s, border-color 0.2s; }
+.lang:hover { color: #fff; border-color: rgb(255 255 255 / 0.4); }
+.lang:focus-visible { outline: 2px solid #8ca0ff; outline-offset: 3px; }
 .brand img { display: block; width: 100%; height: 100%; object-fit: contain; scale: 1.18; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.55)); transition: scale 0.3s var(--e, ease); }
 .brand:hover img { scale: 1.26; }
 .brand:focus-visible { outline: 2px solid #8ca0ff; outline-offset: 3px; }
@@ -1119,7 +1124,7 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .holo { position: absolute; inset: 12px; margin: auto; display: block; height: calc(100% - 24px); max-height: 380px; max-width: calc(100% - 24px); aspect-ratio: 505 / 819; perspective: 800px; }
 .holo img { display: block; width: 100%; height: 100%; object-fit: contain; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.5s var(--ease-out, ease-out); filter: drop-shadow(0 24px 28px rgb(0 0 0 / 0.55)); }
 /* la carta esta inclinada: el brillo se recorta con su propia silueta y no se sale por los bordes */
-.holo-brillo { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(../assets/img/carta-marca-320.webp) center / contain no-repeat; mask: url(../assets/img/carta-marca-320.webp) center / contain no-repeat; pointer-events: none; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.5s var(--ease-out, ease-out); mix-blend-mode: screen; }
+.holo-brillo { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(../assets/img/carta-holografica-automatizacion-n8n-320.webp) center / contain no-repeat; mask: url(../assets/img/carta-holografica-automatizacion-n8n-320.webp) center / contain no-repeat; pointer-events: none; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.5s var(--ease-out, ease-out); mix-blend-mode: screen; }
 .holo-brillo::before { content: ''; position: absolute; inset: -60% -60%; background: linear-gradient(115deg, #0000 40%, rgb(255 255 255 / 0.22) 47%, rgb(160 220 255 / 0.18) 50%, rgb(255 160 230 / 0.16) 53%, #0000 60%); transform: translateX(var(--bx, -30%)); animation: holo-barre 6s ease-in-out infinite; }
 .holo.mira .holo-brillo::before { animation: none; transition: transform 0.4s ease-out; }
 @keyframes holo-barre { 0%, 100% { transform: translateX(-30%); } 50% { transform: translateX(30%); } }
@@ -2168,6 +2173,7 @@ html.web-abierta { overflow: hidden; }
 .tt-wrap[data-tt='contorno'] > h2.panel-title { background: none; color: rgb(12 8 18); -webkit-text-stroke: 4px var(--accent); paint-order: stroke fill; }
 .tt-wrap[data-tt='contorno'] > .tt-fill { visibility: visible; }
 .tt-video > h2.panel-title { background: none; color: var(--ink); }
+.tt-pal { white-space: nowrap; }
 .tt-l { display: inline-block; transform-origin: 50% 60%; color: color-mix(in oklch, var(--accent) calc(var(--p, 0) * 100%), var(--ink)); }
 html.deck #video .panel-head[data-lay="bottom"] .scr-in { grid-template-columns: minmax(0, 1fr); }
 
@@ -2207,8 +2213,8 @@ html.deck .tira .scr[data-zona] > .scr-in > * { pointer-events: auto; }
 .s4-sombra { position: absolute; z-index: 0; left: 52%; right: 4%; bottom: 9%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); transition: opacity .4s; pointer-events: none; }
 .s4-escena.lleno .s4-sombra { opacity: 0; }
 /* a pantalla completa el logo y el contador no tapan la maqueta */
-header.top .brand { transition: opacity .3s; }
-html.s4-lleno header.top .brand, html.s4-lleno .deck-n { opacity: 0; pointer-events: none; }
+header.top .brand, header.top .lang { transition: opacity .3s; }
+html.s4-lleno header.top .brand, html.s4-lleno header.top .lang, html.s4-lleno .deck-n { opacity: 0; pointer-events: none; }
 @media (max-width: 760px) {
   html.deck .tira .scr[data-zona] { height: 260svh; }
   html.deck .tira .scr[data-zona] > .scr-in { width: 100%; justify-content: flex-start; padding-right: max(calc(var(--gutter) * var(--k, 1)), 16px); }

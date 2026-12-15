@@ -79,7 +79,7 @@ export const WORKFLOWS = [
       {
         label: 'Imagen',
         run: async ({ trigger, exec, device: d }) => {
-          await trigger('trigger', () => d.waSend({ image: 'assets/img/pieza1.webp', text: '¿Tienen algo parecido a este?' }));
+          await trigger('trigger', () => d.waSend({ image: 'assets/img/anillo-solitario-diamante-render-3d.webp', text: '¿Tienen algo parecido a este?' }));
           await exec('switch', { ms: 3, out: [2] });
           await exec('imgUrl', { ms: 204 });
           await exec('imgFile', { ms: 451 });
@@ -178,9 +178,9 @@ export const WORKFLOWS = [
           await exec('schedule', { ms: 1, vis: 700 });
           await exec('sheets', { ms: 640, items: 3 });
           const posts = [
-            ['assets/img/pieza5.webp', 'Plata y diamantes. Para quien no pasa desapercibido.'],
-            ['assets/img/pieza2.webp', 'Banda con piedras engastadas una a una.'],
-            ['assets/img/pieza4.webp', 'La piedra central, vista de cerca.'],
+            ['assets/img/anillo-plata-diamante-perfil-render-3d.webp', 'Plata y diamantes. Para quien no pasa desapercibido.'],
+            ['assets/img/banda-diamantes-engastados-render-3d.webp', 'Banda con piedras engastadas una a una.'],
+            ['assets/img/piedra-central-con-garras-render-3d.webp', 'La piedra central, vista de cerca.'],
           ];
           for (let i = 0; i < posts.length; i++) {
             await exec('loop', { ms: 2, out: [1] });

@@ -16,4 +16,6 @@ npx -y esbuild@0.28.2 css/style.css css/portada.css css/n8n.css css/flow.css --m
   --outdir=app --log-level=warning
 # index.html avisa de todos los trozos desde el principio (modulepreload): nada se descubre en cascada
 node herramientas/precarga.mjs
-ls -la app
+# version inglesa (/en): en.html y app-en/ desde el diccionario de herramientas/ingles-textos.mjs
+node herramientas/ingles.mjs
+ls -la app app-en

@@ -6,6 +6,8 @@ capturas/
 revision/
 herramientas/*
 !herramientas/empaquetar.sh
+!herramientas/ingles.mjs
+!herramientas/ingles-textos.mjs
 node_modules/
 revisar.json
 variaciones.html

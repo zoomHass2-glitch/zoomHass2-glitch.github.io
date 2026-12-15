@@ -8,11 +8,11 @@ import { alAcercarse, esperaMedia } from './cerca.js';
 import { soloMov as reduce } from './quieto.js';
 const FPS = 30;
 const CLIPS = [
-  { src: 'closeup_solido', name: 'Modelo', in: 1, len: 5 },
-  { src: 'closeup_render', name: 'Render', in: 2.4, len: 5 },
-  { src: 'anillo1', name: 'Anillo 1', in: 1, len: 5 },
-  { src: 'anillo2', name: 'Anillo 2', in: 2, len: 5 },
-  { src: 'anillo3', name: 'Anillo 3', in: 2, len: 5 },
+  { src: 'anillo-modelo-3d-solido', name: 'Modelo', in: 1, len: 5 },
+  { src: 'anillo-render-3d-primer-plano', name: 'Render', in: 2.4, len: 5 },
+  { src: 'anillo-diamante-render-3d-1', name: 'Anillo 1', in: 1, len: 5 },
+  { src: 'anillo-diamante-render-3d-2', name: 'Anillo 2', in: 2, len: 5 },
+  { src: 'anillo-diamante-render-3d-3', name: 'Anillo 3', in: 2, len: 5 },
 ];
 const TITLES = [
   { t: 0.6, len: 3.8, text: 'Del modelo al render' },

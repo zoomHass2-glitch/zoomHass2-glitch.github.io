@@ -2,15 +2,227 @@
   "headers": [
     {
       "source": "/app/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/app-en/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=2592000"
+        }
+      ]
     },
     {
       "source": "/(favicon.ico|robots.txt|sitemap.xml)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/en",
+      "destination": "/en.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/en/",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/en.html",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/logo-h-128.webp",
+      "destination": "/assets/img/hassiel-alexander-logo-128.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/logo-h-chrome-256.webp",
+      "destination": "/assets/img/monograma-h-cromo-256.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/logo-h-chrome-640.webp",
+      "destination": "/assets/img/monograma-h-cromo-640.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/logo-h-chrome.webp",
+      "destination": "/assets/img/monograma-h-cromo.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/carta-marca-320.webp",
+      "destination": "/assets/img/carta-holografica-automatizacion-n8n-320.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/carta-marca.webp",
+      "destination": "/assets/img/carta-holografica-automatizacion-n8n.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/tel-duo-800.webp",
+      "destination": "/assets/img/telefono-plegable-panel-de-negocio-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/tel-duo.webp",
+      "destination": "/assets/img/telefono-plegable-panel-de-negocio.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/tel-iphone-800.webp",
+      "destination": "/assets/img/iphone-15-pro-max-chat-de-cliente-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/tel-iphone.webp",
+      "destination": "/assets/img/iphone-15-pro-max-chat-de-cliente.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/hassiel.webp",
+      "destination": "/assets/img/hassiel-alexander-disenador-grafico.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/og.jpg",
+      "destination": "/assets/img/hassiel-alexander-portafolio.jpg",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/hassiel-loop-poster.webp",
+      "destination": "/assets/img/hassiel-alexander-retrato-poster.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/pieza1.webp",
+      "destination": "/assets/img/anillo-solitario-diamante-render-3d.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/pieza2.webp",
+      "destination": "/assets/img/banda-diamantes-engastados-render-3d.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/pieza3.webp",
+      "destination": "/assets/img/diamante-central-macro-render-3d.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/pieza4.webp",
+      "destination": "/assets/img/piedra-central-con-garras-render-3d.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/pieza5.webp",
+      "destination": "/assets/img/anillo-plata-diamante-perfil-render-3d.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/img/pieza6.webp",
+      "destination": "/assets/img/anillo-modelo-3d-por-piezas-blender.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/animacion.mp4",
+      "destination": "/assets/video/animacion-creativa-hassiel-alexander.mp4",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/animacion.webp",
+      "destination": "/assets/video/animacion-creativa-hassiel-alexander.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/hassiel-retrato.webm",
+      "destination": "/assets/video/hassiel-alexander-retrato.webm",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/hassiel-retrato-m.webm",
+      "destination": "/assets/video/hassiel-alexander-retrato-m.webm",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/anillo1.mp4",
+      "destination": "/assets/video/anillo-diamante-render-3d-1.mp4",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/anillo1.webp",
+      "destination": "/assets/video/anillo-diamante-render-3d-1.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/anillo2.mp4",
+      "destination": "/assets/video/anillo-diamante-render-3d-2.mp4",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/anillo2.webp",
+      "destination": "/assets/video/anillo-diamante-render-3d-2.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/anillo3.mp4",
+      "destination": "/assets/video/anillo-diamante-render-3d-3.mp4",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/anillo3.webp",
+      "destination": "/assets/video/anillo-diamante-render-3d-3.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/closeup_solido.mp4",
+      "destination": "/assets/video/anillo-modelo-3d-solido.mp4",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/closeup_solido.webp",
+      "destination": "/assets/video/anillo-modelo-3d-solido.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/closeup_render.mp4",
+      "destination": "/assets/video/anillo-render-3d-primer-plano.mp4",
+      "permanent": true
+    },
+    {
+      "source": "/assets/video/closeup_render.webp",
+      "destination": "/assets/video/anillo-render-3d-primer-plano.webp",
+      "permanent": true
     }
   ]
 }

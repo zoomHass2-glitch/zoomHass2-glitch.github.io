@@ -283,7 +283,8 @@ export function tituloVideo(h2) {
   const sr = h2.querySelector(':scope > span:not([aria-hidden])');
   const texto = (sr || h2).textContent.trim();
   h2.setAttribute('aria-label', texto);
-  h2.innerHTML = [...texto].map(ch => (ch === ' ' ? ' ' : `<span class="tt-l" aria-hidden="true">${ch}</span>`)).join('');
+  // cada palabra va junta (.tt-pal no se parte): las letras son inline-block y la linea podia cortarse entre dos
+  h2.innerHTML = texto.split(' ').map(w => `<span class="tt-pal">${[...w].map(ch => `<span class="tt-l" aria-hidden="true">${ch}</span>`).join('')}</span>`).join(' ');
   const spans = [...h2.querySelectorAll('.tt-l')];
   spans.forEach((sp, i) => sp.style.setProperty('--p', spans.length > 1 ? i / (spans.length - 1) : 0));
   const st = montar(h2, 48);

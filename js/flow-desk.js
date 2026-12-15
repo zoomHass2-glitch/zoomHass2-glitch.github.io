@@ -5,7 +5,7 @@
 
 // esquinas de cada pantalla en el render de 1600x1200 (arriba izquierda, arriba derecha, abajo derecha,
 // abajo izquierda), sacadas de s1.py (modelos reales de Sketchfab: iPhone Duo de Pikkme e iPhone 15 Pro Max
-// de Polyman_3D, ambos CC-BY) junto con assets/img/tel-duo.webp y tel-iphone.webp
+// de Polyman_3D, ambos CC-BY) junto con assets/img/telefono-plegable-panel-de-negocio.webp y iphone-15-pro-max-chat-de-cliente.webp
 const RENDER = { w: 1600, h: 1200 };
 export const QUADS = {
   // la mitad izquierda pisa 2 px a la derecha para tapar la junta de antialiasing en la bisagra

@@ -163,5 +163,40 @@ export const DEMOS = {
       "alto": 473,
       "segundos": 30
     }
+  },
+  "ventana21-en": {
+    "d": {
+      "src": "assets/video/demos/ventana21-d-en.mp4",
+      "ancho": 1012,
+      "alto": 503,
+      "segundos": 25.67
+    },
+    "m": {
+      "src": "assets/video/demos/ventana21-m-en.mp4",
+      "ancho": 358,
+      "alto": 534,
+      "segundos": 26.03
+    }
+  },
+  "cinta-en": {
+    "alfa": true,
+    "d": {
+      "src": "assets/video/demos/cinta-d-en.webm",
+      "ancho": 1440,
+      "alto": 434,
+      "segundos": 53.87
+    },
+    "t": {
+      "src": "assets/video/demos/cinta-t-en.webm",
+      "ancho": 769,
+      "alto": 312,
+      "segundos": 65.6
+    },
+    "m": {
+      "src": "assets/video/demos/cinta-m-en.webm",
+      "ancho": 390,
+      "alto": 443,
+      "segundos": 40.13
+    }
   }
 };
