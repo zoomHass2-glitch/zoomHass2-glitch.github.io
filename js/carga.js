@@ -100,9 +100,9 @@
       worker = new Worker('js/orbe-worker.js');
       worker.onmessage = function (e) { if (e.data === 'sin-gl') root.classList.add('ld-sin-gl'); if (e.data && e.data.cuadros) window.__orbeCuadros = e.data.cuadros; if (e.data === 'pinta') {
         window.__orbeT = performance.now();
-        // si el WebGL tarda (compilarlo en un equipo modesto llevaba 2,6 s) el cambio del disco al orbe caia a un
-        // segundo de salir y se veia como un reinicio: pasado 1,2 s se queda el disco y el hilo del orbe se para
-        if (listo || performance.now() - t0 > 1200) { root.classList.add('ld-tarde'); worker.postMessage({ fin: true }); worker = null; window.__orbeTarde = 1; }
+        // automatico: el orbe entra en cuanto el equipo lo tiene (en este portatil tarda 2,6 s; con buena grafica,
+        // al momento) y el disco se funde en el (portada.css). Si llega con la carga ya acabada, se queda el disco
+        if (listo) { root.classList.add('ld-tarde'); worker.postMessage({ fin: true }); worker = null; window.__orbeTarde = 1; }
         else root.classList.add('ld-gl');
       } };
       worker.onerror = function () { root.classList.add('ld-sin-gl'); };
