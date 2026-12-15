@@ -436,8 +436,26 @@ function brandBoard(root) {
   );
   applyType();
 
-  const biz = root.querySelector('.biz');
-  biz.addEventListener('click', () => biz.classList.toggle('flip'));
+  // carta holografica: se inclina hacia el puntero (como mucho 14 grados) y el brillo la sigue; al salir vuelve
+  // a su sitio y el brillo sigue barriendo solo. Un fotograma por movimiento como mucho
+  const holo = root.querySelector('.holo');
+  if (holo) {
+    let raf = 0, px = 0, py = 0;
+    const poner = () => {
+      raf = 0;
+      holo.style.setProperty('--ry', (px * 14).toFixed(2) + 'deg');
+      holo.style.setProperty('--rx', (-py * 14).toFixed(2) + 'deg');
+      holo.style.setProperty('--bx', (px * 40).toFixed(1) + '%');
+    };
+    holo.addEventListener('pointermove', e => {
+      const r = holo.getBoundingClientRect();
+      px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      holo.classList.add('mira');
+      if (!raf) raf = requestAnimationFrame(poner);
+    });
+    holo.addEventListener('pointerleave', () => { px = py = 0; holo.classList.remove('mira'); if (!raf) raf = requestAnimationFrame(poner); });
+  }
 }
 
 /* ---------- Iconos propios (reticula de 24 px, trazo de 2 px) ---------- */

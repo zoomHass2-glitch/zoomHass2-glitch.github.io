@@ -34,7 +34,7 @@
     try { quick = sessionStorage.getItem('visto') === '1'; sessionStorage.setItem('visto', '1'); } catch (e) {}
     if (quick || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
     // Modo ligero: televisores, equipos con poca memoria o pocos nucleos y conexiones con ahorro de datos.
-    // Sin robot 3D ni galeria WebGL (js/arco.js); main.js tambien lo activa si la pagina va a menos de ~20 fps.
+    // Sin robot 3D ni galeria WebGL (js/arco.js). Ya no se activa solo por ir lento (congelaba los adornos para siempre).
     var nv = navigator, cx = nv.connection || {};
     var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Roku|VIDAA|Hisense|TV Safari|Large Screen|Opera TV/i.test(nv.userAgent || '');
     // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
@@ -81,19 +81,22 @@
   })();
 </script>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/img/logo-h-chrome.webp">
+<link rel="apple-touch-icon" href="assets/img/logo-h-chrome-256.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- la fuente del nombre (latin) se pide ya: la hoja de Google se aplica tarde y el nombre de la carga salia con
+     la fuente de reserva y encogia al llegar la buena (css/portada.css la declara con esta misma direccion) -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y996as8bTXq_nANBjzKo3IeZx8z6up5L-iNGQ.woff2">
 <!-- las fuentes no retienen el primer pintado (la carga ya se ve con la de reserva; js/carga.js espera a document.fonts) -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..800&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400..600&family=Inter:wght@400..700&display=swap">
 <!-- las cinco geometricas de "lo que sea" (js/letras.js), recortadas a esas letras: unos pocos KB -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=loquesa&display=swap">
 <link rel="preload" as="image" href="assets/img/hassiel-loop-poster.webp" fetchpriority="high">
-<link rel="stylesheet" href="app/style.css">
-<link rel="stylesheet" href="app/portada.css">
-<link rel="stylesheet" href="app/n8n.css">
-<link rel="stylesheet" href="app/flow.css">
-<link rel="modulepreload" href="app/main.js">
+<link rel="stylesheet" href="app/style.css?v=152fad6eba">
+<link rel="stylesheet" href="app/portada.css?v=15a7302419">
+<link rel="stylesheet" href="app/n8n.css?v=5abe6870c5">
+<link rel="stylesheet" href="app/flow.css?v=32c10a070c">
+<link rel="modulepreload" href="app/main.js?v=86c62d94fc">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -153,6 +156,13 @@
   </a>
 </header>
 
+<!-- la carga va fuera de <main>: js/deck.js mete <main> en la tira y, si la carga estuviera dentro, al moverla
+     el navegador reiniciaba sus animaciones (el nombre se armaba dos y tres veces) -->
+<div class="loader" role="status" aria-label="Cargando">
+    <span class="ld-caja" aria-hidden="true"><canvas class="ld-orb"></canvas></span>
+    <p class="ld-word" aria-hidden="true"><span>H</span><span>A</span><span>S</span><span>S</span><span>I</span><span>E</span><span>L</span></p>
+</div>
+
 <main id="top">
   <section id="hub" class="hero" aria-labelledby="hero-name">
     <p class="hero-kicker" aria-hidden="true"><span>Portafolio</span><span>2026</span></p>
@@ -193,26 +203,22 @@
     <p class="hero-hint" aria-hidden="true"><span>Desliza</span><i></i></p>
   </section>
 
-  <div class="loader" role="status" aria-label="Cargando">
-    <span class="ld-caja" aria-hidden="true"><canvas class="ld-orb"></canvas></span>
-    <p class="ld-word" aria-hidden="true"><span>H</span><span>A</span><span>S</span><span>S</span><span>I</span><span>E</span><span>L</span></p>
-  </div>
-  <script src="app/carga.js"></script>
+  <script src="app/carga.js?v=9f3f31a06e"></script>
   <!-- precarga: herramientas/precarga.mjs -->
 <link rel="modulepreload" href="app/c-UGRGL467.js">
-<link rel="modulepreload" href="app/c-WFSTJ7KH.js">
-<link rel="modulepreload" href="app/c-W3NN3WAY.js">
-<link rel="modulepreload" href="app/c-YJ3EFBSV.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-HFGB22JJ.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-ZMBFO5OL.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-VVNII5JT.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-73TCHN56.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-WTR6L4W2.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-R6RNWHVQ.js" fetchpriority="low">
-<link rel="modulepreload" href="app/c-KPVRTCOJ.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-XTRUYATI.js">
+<link rel="modulepreload" href="app/c-DPNQPTTK.js">
+<link rel="modulepreload" href="app/c-BJ5CC2CA.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-WBTPV6CJ.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-R534HLNY.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-T7FEKN5W.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-SINIUY6T.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-IELS53OZ.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-U2HFDU6E.js" fetchpriority="low">
+<link rel="modulepreload" href="app/c-53ITJGFD.js" fetchpriority="low">
 <link rel="modulepreload" href="app/c-PLCTFLW7.js" fetchpriority="low">
   <!-- /precarga -->
-                
+                                            
   <div class="panels">
     <!-- 02 DISENO -->
     <section id="diseno" class="panel" data-key="design">
@@ -233,7 +239,7 @@
 
       <div class="block" data-sh="muro" data-pal="design" data-muro data-lay="side" data-pegar data-grow="no">
         <div class="block-head">
-          <h3>Del trazo al cromo</h3>
+          <h3>Marca</h3>
           <p>Así nació mi monograma: el contorno, con la pluma en Illustrator y relleno en negro; el cromo, en Photoshop, con el logo como objeto inteligente y dos estilos de capa. Los trazos y los valores son los de los archivos originales.</p>
         </div>
         <div class="ai-win" data-ai>
@@ -293,9 +299,6 @@
       </div>
 
       <div class="block" data-sh="muro" data-pal="design" data-muro data-lay="foot">
-        <div class="block-head">
-          <p>Logo principal, paleta, tipografía y aplicaciones. Toca un color para copiar su código, mueve los ejes de la fuente o gira la tarjeta.</p>
-        </div>
         <div class="brand-board">
           <figure class="bb bb-logo"><img src="assets/img/logo-h-chrome-640.webp" srcset="assets/img/logo-h-chrome-256.webp 256w, assets/img/logo-h-chrome-640.webp 640w, assets/img/logo-h-chrome.webp 1000w" sizes="auto, 480px" alt="Monograma H, versión principal en cromo" loading="lazy" width="1000" height="1000"><figcaption>Versión principal</figcaption></figure>
           <div class="bb bb-palette">
@@ -318,13 +321,9 @@
             </div>
             <p class="type-abc">Aa Bb Cc Dd Ee Ff Gg Hh 0123456789</p>
           </div>
-          <div class="bb bb-card">
-            <button type="button" class="biz" aria-label="Girar la tarjeta de presentación">
-              <span class="biz-face biz-front"><img src="assets/img/logo-h-128.webp" srcset="assets/img/logo-h-128.webp 128w, assets/img/logo-h-chrome-256.webp 256w" sizes="auto, 64px" alt="" loading="lazy"><b>HASSIEL STYLE</b><small>Joyería y diseño</small></span>
-              <span class="biz-face biz-back"><b>Hassiel Alexander</b><small>Director creativo</small><span>zoomHass2@icloud.com</span><span>+1 809 416 2762</span><span>Santo Domingo, RD</span></span>
-            </button>
-            <p class="bb-note">Pulsa para girarla</p>
-          </div>
+          <figure class="bb bb-card">
+            <span class="holo"><img src="assets/img/carta-diseno.webp" srcset="assets/img/carta-diseno-320.webp 320w, assets/img/carta-diseno.webp 570w" sizes="auto, 240px" width="570" height="758" alt="Carta holográfica de Diseño gráfico de Hassiel: curva de Bézier sobre foil de cristales, con las etiquetas Ps, Ai, Ae y Branding" loading="lazy" decoding="async"><i class="holo-brillo" aria-hidden="true"></i></span>
+          </figure>
         </div>
       </div>
     </section>
@@ -343,8 +342,6 @@
     <section id="automatizacion" class="panel" data-key="auto">
       <header class="panel-head auto-head" data-sh="muro" data-pal="auto" data-muro>
         <div class="ap-band" aria-hidden="true">
-          <p class="ap-tag ap-tag-l">Hoy, a mano</p>
-          <p class="ap-tag ap-tag-r">Con n8n, solo</p>
           <canvas class="ap-bg"></canvas>
           <div class="ap-left"></div>
           <div class="ap-right"></div>
@@ -358,13 +355,10 @@
         </div>
       </header>
 
-      <div class="ax-tit" data-sh="muro" data-pal="auto" data-muro>
-        <header class="ax-h">
+      <div class="flow" data-flow data-sh="muro" data-pal="auto" data-muro>
+        <header class="ax-h flow-h">
           <h3 class="ax-t">Conecta una vez. <i class="ist-m"></i><br>Automatiza <em class="morf">lo que sea</em>.</h3>
         </header>
-      </div>
-
-      <div class="flow" data-flow data-sh="muro" data-pal="auto" data-muro>
         <div class="flow-tabs" role="tablist" aria-label="Ejemplos de flujo"></div>
         <div class="flow-grid">
           <div class="flow-side">
@@ -399,7 +393,6 @@
 
       <div class="ax-end" data-end data-sh="muro" data-pal="auto" data-muro>
         <div class="ae-in">
-          <p class="ax-k"><span>n8n</span>Siguiente paso</p>
           <h3 class="ae-t">Más tiempo <i class="ist-m"></i> y sin preocupaciones.</h3>
           <p class="ax-s">Cuéntame qué tarea te quita más tiempo cada semana y la desarrollo para ti.</p>
           <p class="ae-cta"><a class="btn btn-solid magnet" href="https://wa.me/18094162762?text=Hola%20Hassiel%2C%20quiero%20automatizar%20una%20tarea" target="_blank" rel="noopener"><svg><use href="#i-whatsapp"/></svg>Escribir por WhatsApp</a></p>
@@ -468,6 +461,6 @@
   <a class="yt-pop-link" target="_blank" rel="noopener">Ver en YouTube</a>
 </div>
 
-<script type="module" src="app/main.js"></script>
+<script type="module" src="app/main.js?v=86c62d94fc"></script>
 </body>
 </html>

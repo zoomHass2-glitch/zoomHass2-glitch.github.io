@@ -343,7 +343,14 @@ export async function robotSpline(scr) {
       await app.load('assets/vendor/spline/robot.splinecode');
       app.setBackgroundColor?.('transparent');
       caja.classList.add('listo');
-      if (!viendo) app.stop?.();
+      // el stop() de Spline solo actua una vez (marca _isPaused): si se pedia durante la carga quedaba marcado sin
+      // bucle aun, load arrancaba el bucle despues y ningun stop posterior lo paraba. Con la portada ya dejada
+      // atras el robot seguia pintando (unos 36 ms por cuadro) en toda la pagina. Por eso no se para hasta que
+      // esta listo, y aqui se fuerza: si se marco parado, play y stop para quitar de verdad el bucle
+      const parar = () => { if (viendo || !app) return; if (app.isStopped) app.play?.(); app.stop?.(); };
+      parar();
+      requestAnimationFrame(() => requestAnimationFrame(parar));
+      setTimeout(parar, 500);
       // con el robot ya girando, dos segundos de fotogramas: si la mediana pasa de 60 ms se quita
       const t = [];
       let prev = performance.now();
@@ -373,7 +380,7 @@ export async function robotSpline(scr) {
     if (viendo) {
       if (!app) arranca();
       else app.play?.();
-    } else app?.stop?.();
+    } else if (caja.classList.contains('listo')) app?.stop?.();
   };
   new MutationObserver(aplicar).observe(html, { attributes: true, attributeFilter: ['data-area'] });
   // mientras cambia el tamano (zoom, giro) el robot se para: Spline rehace su lienzo con cada cambio

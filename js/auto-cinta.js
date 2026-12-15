@@ -75,7 +75,7 @@ export function cinta(root) {
   if (sr) sr.innerHTML = CASOS.map(c => `<li>${c.prob}: ${c.sol} (plantilla ${c.id} de n8n)</li>`).join('');
 
   let cards = []; // { p, f, k } pares problema/flujo
-  const TAG = 26; // franja de las etiquetas
+  const TAG = 0; // franja de las etiquetas (ya no hay etiquetas: la cinta usa todo el alto)
   // V: en movil vertical la cinta es una columna que baja y la linea es horizontal
   const vMode = matchMedia('(max-width: 600px) and (orientation: portrait)');
   let V = false;
@@ -553,7 +553,8 @@ export function cinta(root) {
   };
   const sync = () => (visible && open && !reduce.matches ? run() : stop());
 
-  // grabada (herramientas/grabar/cinta.cjs): si la caja tiene la proporcion de una grabacion, va el
+  // grabada (herramientas/grabar/cinta.cjs): si la caja tiene una proporcion cercana a una grabacion (hasta un
+  // 35 %: el video va en cover y la cinta sale por los bordes igual), va el
   // video y la cinta viva se para; si no (ventanas raras), sigue en vivo
   const rec = usar('cinta');
   const vid = rec && demoVideo(band, rec, { porProporcion: true });
@@ -562,7 +563,7 @@ export function cinta(root) {
   const modo = () => {
     if (!vid) return;
     const ar = band.clientWidth / Math.max(1, band.clientHeight);
-    const on = Object.values(rec).some(f => f && f.src && Math.abs(Math.log(f.ancho / f.alto / ar)) < 0.1);
+    const on = Object.values(rec).some(f => f && f.src && Math.abs(Math.log(f.ancho / f.alto / ar)) < 0.3);
     if (on === enVideo) return;
     enVideo = on;
     band.classList.toggle('cinta-vid', on);

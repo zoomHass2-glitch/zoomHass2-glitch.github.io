@@ -233,6 +233,9 @@ html.quick { --T: 0ms; }
 @keyframes hint { from { translate: -100% 0; } to { translate: 260% 0; } }
 
 /* ---------- Carga (js/carga.js) ---------- */
+/* la misma cara latina que sirve Google, declarada aqui (hoja critica) y precargada en index.html: asi no espera
+   a que se aplique la hoja de fuentes, que con el hilo ocupado llegaba a los 3 s */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; src: url(https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y996as8bTXq_nANBjzKo3IeZx8z6up5L-iNGQ.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 .loader {
   position: fixed;
   inset: 0;
@@ -257,6 +260,8 @@ html.cargando .top { visibility: hidden; }
 .loader:not(.ld-gl) .ld-caja { background: radial-gradient(circle, #ecf3ff 0 8%, #7aa9ff 22%, #2b5bff 42%, rgb(27 42 158 / 0.5) 58%, transparent 70%); animation: ld-late 1.4s ease-in-out infinite alternate; }
 @keyframes ld-late { to { scale: 0.86; } }
 .ld-gl .ld-orb { animation: ld-gl-in 0.4s ease-out; }
+/* orbe tardio (js/carga.js): su lienzo no se muestra y sigue el disco */
+.ld-tarde .ld-orb { visibility: hidden; }
 /* al transferir el lienzo al worker el navegador deja de pintar su fondo: el disco va en la caja */
 @keyframes ld-gl-in { from { opacity: 0.35; scale: 0.9; } }
 /* barra de progreso de la precarga: fina, pegada abajo y movida solo con transform (no pide maqueta) */
@@ -273,7 +278,9 @@ html.cargando .top { visibility: hidden; }
   color: var(--name);
 }
 .ld-word span { display: inline-block; translate: 0 110%; }
-.ld-on .ld-word span { animation: ld-up 0.8s var(--e) calc(150ms + var(--i) * 60ms) both; }
+/* el nombre sube cuando su fuente esta (.ld-fnt, js/carga.js; como tarde a 1,5 s): antes subia con la de reserva y
+   encogia al cambiar */
+.ld-on.ld-fnt .ld-word span { animation: ld-up 0.8s var(--e) calc(150ms + var(--i) * 60ms) both; }
 .ld-off .ld-word span { animation: ld-down 0.5s var(--e) calc(var(--i) * 35ms) forwards; }
 .ld-off { opacity: 0; }
 .ld-word span:nth-child(1) { --i: 0; } .ld-word span:nth-child(2) { --i: 1; } .ld-word span:nth-child(3) { --i: 2; }

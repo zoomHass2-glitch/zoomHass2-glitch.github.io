@@ -14,10 +14,10 @@ import { transformar } from './tarjeta.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-import { reduce, ligero } from './quieto.js';
-// Sin grafica (WebGL por software: el navegador tambien pinta por software) la web pasa a modo ligero en
-// cuanto se sabe, antes de que nada se mueva: los adornos se quedan quietos y lo pesado no se repinta
-window.__glSoftP?.then(soft => { if (soft) ligero(); });
+import { reduce } from './quieto.js';
+// El modo ligero ya no se activa solo por ir lento ni por no tener grafica: congelaba para siempre el carrusel,
+// los titulos y los lienzos de quien lo activaba (15-12-2026). Queda para televisores y equipos muy justos
+// (index.html); la fluidez se consigue con la web completa
 
 /* ---------- Secciones: cada una se inicia la primera vez que se visita ---------- */
 const panels = Object.fromEntries($$('.panel').map(p => [p.id, p]));
@@ -74,50 +74,19 @@ menuLateral();
 {
   const tira = document.querySelector('.tira-unica');
   if (tira && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('fuera', !e.isIntersecting)), { root: getComputedStyle(tira).overflowY === 'visible' ? null : tira, rootMargin: '15% 0px' });
+    // y los videos de dentro se pausan: con la pantalla lejos (content-visibility: hidden, js/deck.js) el navegador
+    // deja de avisar a los observadores de su interior y algunos (la estanteria, 1440 px) seguian decodificando
+    // fuera de la vista hasta el pie. Al volver se reanudan solo los que se pausaron aqui
+    const marcar = e => {
+      const s = e.target, fuera = !e.isIntersecting;
+      s.classList.toggle('fuera', fuera);
+      if (fuera) s.querySelectorAll('video').forEach(v => { if (!v.paused) { v.dataset.pausaFuera = '1'; v.pause(); } });
+      else s.querySelectorAll('video[data-pausa-fuera]').forEach(v => { delete v.dataset.pausaFuera; v.play().catch(() => {}); });
+    };
+    const io = new IntersectionObserver(es => es.forEach(marcar), { root: getComputedStyle(tira).overflowY === 'visible' ? null : tira, rootMargin: '15% 0px' });
     tira.querySelectorAll('.scr').forEach(s => io.observe(s));
   }
 }
-// Vigilante: un segundo despues de quitarse la carga mide tres segundos de fotogramas. Si la mediana pasa de
-// 50 ms (menos de 20 fps, como en un televisor), activa el modo ligero y avisa (el robot 3D se apaga)
-(window.__carga || Promise.resolve()).then(() => setTimeout(() => {
-  const html = document.documentElement;
-  if (html.classList.contains('ligero') || document.hidden) return;
-  const t = [];
-  let prev = performance.now();
-  const fin = prev + 3000;
-  const medir = now => {
-    t.push(now - prev);
-    prev = now;
-    if (now < fin) return requestAnimationFrame(medir);
-    if (document.hidden || t.length < 5) return;
-    t.sort((a, b) => a - b);
-    // por debajo de ~30 fps de mediana (antes 20): un equipo lento ya da tirones a esa velocidad
-    if (t[t.length >> 1] > 34) ligero();
-  };
-  requestAnimationFrame(medir);
-}, 1000));
-// Y mientras se usa: si en 4 s seguidos con la pagina moviendose mas de un tercio de los fotogramas pasan
-// de 60 ms (tirones visibles al bajar), tambien pasa a modo ligero
-(window.__carga || Promise.resolve()).then(() => {
-  let prev = 0, n = 0, malos = 0, inicio = 0;
-  const vigila = now => {
-    if (document.documentElement.classList.contains('ligero')) return;
-    requestAnimationFrame(vigila);
-    if (document.hidden) { prev = 0; return; }
-    if (prev) {
-      const dt = now - prev;
-      if (dt < 1000) { n++; if (dt > 60) malos++; }
-      if (!inicio) inicio = now;
-      if (now - inicio > 4000) {
-        if (n > 20 && malos / n > 0.33) ligero();
-        n = malos = 0; inicio = now;
-      }
-    }
-    prev = now;
-  };
-  setTimeout(() => requestAnimationFrame(vigila), 5000);
-});
 // robot de la portada: despues de la intro y con el navegador libre, para no frenar la entrada
 (window.__carga || Promise.resolve()).then(() => setTimeout(() => {
   const ir = () => import('./arco.js').then(m => m.robotSpline(document.querySelector('#hub')));

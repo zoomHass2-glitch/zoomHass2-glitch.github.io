@@ -67,6 +67,9 @@
   root.style.animation = 'none';
   d.classList.add('cargando');
   root.classList.add('ld-on');
+  // el nombre espera a su fuente (precargada en index.html) para no cambiar de tamano a mitad; como tarde 1,5 s
+  var fnt = function () { root.classList.add('ld-fnt'); };
+  if (document.fonts && document.fonts.load) { document.fonts.load('800 48px "Bricolage Grotesque"', 'HASSIEL').then(fnt, fnt); setTimeout(fnt, 1500); } else fnt();
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var t0 = performance.now();
 
@@ -95,10 +98,17 @@
       window.__orbeT0 = performance.now();
       var off = cv.transferControlToOffscreen();
       worker = new Worker('js/orbe-worker.js');
-      worker.onmessage = function (e) { if (e.data === 'sin-gl') root.classList.add('ld-sin-gl'); if (e.data && e.data.cuadros) window.__orbeCuadros = e.data.cuadros; if (e.data === 'pinta') { root.classList.add('ld-gl'); window.__orbeT = performance.now(); } };
+      worker.onmessage = function (e) { if (e.data === 'sin-gl') root.classList.add('ld-sin-gl'); if (e.data && e.data.cuadros) window.__orbeCuadros = e.data.cuadros; if (e.data === 'pinta') {
+        window.__orbeT = performance.now();
+        // si el WebGL tarda (compilarlo en un equipo modesto llevaba 2,6 s) el cambio del disco al orbe caia a un
+        // segundo de salir y se veia como un reinicio: pasado 1,2 s se queda el disco y el hilo del orbe se para
+        if (listo || performance.now() - t0 > 1200) { root.classList.add('ld-tarde'); worker.postMessage({ fin: true }); worker = null; window.__orbeTarde = 1; }
+        else root.classList.add('ld-gl');
+      } };
       worker.onerror = function () { root.classList.add('ld-sin-gl'); };
       worker.postMessage({ canvas: off, px: cv.clientWidth || 200, escala: escala }, [off]);
       mueve = function (e) {
+        if (!worker) return;
         var b = cv.getBoundingClientRect();
         worker.postMessage({ m: [((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2] });
       };

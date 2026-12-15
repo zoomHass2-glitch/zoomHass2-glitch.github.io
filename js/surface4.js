@@ -250,14 +250,19 @@ export function surface4(head, reduce) {
     return [e0 + (esc - e0) * s, x0p + (ox - x0p) * s, y0p + (oy - y0p) * s];
   };
   const enPantalla = i => { const [e, x0, y0] = encuadre(i); return QUADS_S4[i].map(([x, y]) => [x0 + x * e, y0 + y * e]); };
-  const cargar = i => new Promise(r => {
-    const im = new Image();
-    im.decoding = 'async';
-    // prioridad alta: con internet real compartian el ancho de banda con los videos y algunos tardaban 2 s
-    im.fetchPriority = 'high';
-    im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { imgs[i] = im; listos++; r(); }); };
-    im.onerror = r;
-    im.src = `assets/img/s4/f${String(i).padStart(2, '0')}.webp`;
+  // cada fotograma se guarda comprimido (Blob, unos 18 KB): se decodifica a mapa de bits solo cerca del actual
+  // y desde el Blob, que el navegador decodifica fuera del hilo principal (desde un <img> lo hacia en el)
+  // prioridad alta: con internet real compartian el ancho de banda con los videos y algunos tardaban 2 s
+  // Un fetch abierto al irse de la pagina impide guardarla en la cache de ida y vuelta (al volver con Atras se
+  // recargaba entera, con la carga y el scroll arriba): al irse se cancelan y al volver se piden los que falten
+  let corte = new AbortController();
+  const cargar = i => (imgs[i] ? Promise.resolve() : fetch(`assets/img/s4/f${String(i).padStart(2, '0')}.webp`, { priority: 'high', signal: corte.signal })
+    .then(r => (r.ok ? r.blob() : null)).then(b => { if (b && !imgs[i]) { imgs[i] = b; listos++; if (vista) prepararMapas(centroB); } }, () => {}));
+  addEventListener('pagehide', () => corte.abort());
+  addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    corte = new AbortController();
+    if (precargado) cola.forEach(i => cargar(i).then(() => { if (vista) poner(true); }));
   });
   // de grueso a fino: la pose y el final, luego la mitad, los cuartos, los octavos... Asi, aunque falten
   // fotogramas, el mas cercano cargado nunca esta lejos y la animacion no salta de golpe. Cuatro a la vez.
@@ -313,6 +318,28 @@ export function surface4(head, reduce) {
     return z > 0 ? Math.max(0, Math.min(1, (tira.scrollTop - head.offsetTop) / z)) : 0;
   };
   let anchoPr = PW;
+  /* fotogramas ya decodificados (ImageBitmap) solo alrededor del actual. Dibujar el <img> en el lienzo obligaba
+     al navegador a decodificar el WebP en cada dibujo: los 60 decodificados (345 MB) no le caben en la cache y
+     medido eran 5,8 s de decodificacion en 6,6 s de recorrido. Con mapas de bits cerca del actual (unos 100 MB)
+     el dibujo es una copia; se piden por delante en segundo plano y los lejanos se liberan */
+  const RB = 8, bmp = new Array(N), pidiendoB = new Set();
+  let centroB = 0, quiere = -1;
+  const mapa = i => {
+    if (i < 0 || i >= N || bmp[i] || pidiendoB.has(i) || !imgs[i] || typeof createImageBitmap !== 'function') return;
+    pidiendoB.add(i);
+    createImageBitmap(imgs[i]).then(b => {
+      pidiendoB.delete(i);
+      if (Math.abs(i - centroB) > RB + 4) { b.close(); return; }
+      bmp[i] = b;
+      // se repinta si este queda mas cerca del pedido que el que hay dibujado
+      if (vista && (fPintado < 0 || Math.abs(i - quiere) < Math.abs(fPintado - quiere))) poner(true);
+    }, () => pidiendoB.delete(i));
+  };
+  const prepararMapas = c => {
+    centroB = c;
+    for (let d = 0; d <= RB; d++) { mapa(c + d); mapa(c - d); }
+    for (let k = 0; k < N; k++) if (bmp[k] && Math.abs(k - c) > RB + 4) { bmp[k].close(); bmp[k] = null; }
+  };
   const poner = (forzar = false) => {
     const p = reduce.matches ? 0 : progreso();
     // el fotograma mas cercano que ya este cargado
@@ -323,11 +350,20 @@ export function surface4(head, reduce) {
     // en el encaje final la maqueta sigue al scroll continuo (no a saltos de fotograma): se recoloca aunque el
     // fotograma no cambie
     const enEncaje = T && fl > desde();
-    if (i === fPintado && !forzar) { if (enEncaje || encajado) colocarPr(i, fl); return; }
-    fPintado = i;
+    quiere = i;
+    prepararMapas(i);
+    // si el mapa de bits de i aun no esta, se dibuja el mas cercano que si este (sin decodificar en el dibujo)
+    let j = i;
+    if (!bmp[i]) { for (let d = 1; d <= RB; d++) { if (bmp[i - d]) { j = i - d; break; } if (bmp[i + d]) { j = i + d; break; } } }
+    // sin ningun mapa de bits cerca todavia se deja lo dibujado: llegara en unos milisegundos y repintara
+    if (!bmp[j]) { if (enEncaje || encajado) colocarPr(fPintado < 0 ? i : fPintado, fl); return; }
+    const fuente = bmp[j];
+    if (j === fPintado && !forzar) { if (enEncaje || encajado) colocarPr(j, fl); return; }
+    fPintado = j;
+    i = j;
     g.clearRect(0, 0, W, H);
     const [e, ex, ey] = encuadre(i);
-    g.drawImage(imgs[i], ex, ey, RW * e, RH * e);
+    g.drawImage(fuente, ex, ey, RW * e, RH * e);
     // en vertical el borde de arriba y el de abajo del render caen dentro de la ventana: se difuminan para
     // que el pie no quede cortado en seco
     if (vertical) {
@@ -378,13 +414,17 @@ export function surface4(head, reduce) {
 
   /* scroll suave solo dentro de la zona: la rueda se acumula en un objetivo y la tira lo sigue con una
      interpolacion por fotograma; fuera de la zona la rueda vuelve a ser la del navegador y la del deck */
-  let objetivo = null, rafS = 0;
+  // la interpolacion va por tiempo, no por fotograma: con 0,14 por fotograma, a 20 fps tardaba tres veces mas en
+  // llegar que a 60 y se sentia pegajosa. Constante de 110 ms (lo mismo que 0,14 por fotograma a 60 fps)
+  let objetivo = null, rafS = 0, tS = 0;
   const dentro = y => y >= head.offsetTop - 1 && y <= head.offsetTop + zonaLarga() + 1;
-  const parar = () => { if (rafS) cancelAnimationFrame(rafS); rafS = 0; objetivo = null; };
-  const paso = () => {
+  const parar = () => { if (rafS) cancelAnimationFrame(rafS); rafS = 0; objetivo = null; tS = 0; };
+  const paso = now => {
     const y = tira.scrollTop, d = objetivo - y;
-    if (Math.abs(d) < 0.6) { tira.scrollTop = objetivo; objetivo = null; rafS = 0; return; }
-    tira.scrollTop = y + d * 0.14;
+    if (Math.abs(d) < 0.6) { tira.scrollTop = objetivo; objetivo = null; rafS = 0; tS = 0; return; }
+    const dt = tS ? Math.min(100, now - tS) : 16.7;
+    tS = now;
+    tira.scrollTop = y + d * (1 - Math.exp(-dt / 110));
     rafS = requestAnimationFrame(paso);
   };
   addEventListener('wheel', e => {
