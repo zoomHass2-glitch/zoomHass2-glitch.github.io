@@ -39,11 +39,15 @@
     // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
     // fotograma con la galeria curva. Se pregunta en un hilo aparte (crear el primer contexto WebGL
     // por software bloquea unos 2 s, y en el hilo principal congelaba la pagina) y queda en window.__glSoftP.
-    window.__glSoftP = new Promise(function (fin) {
+    window.detectarGrafica = function () {
+      if (typeof window.__glSoftV === 'boolean') return Promise.resolve(window.__glSoftV);
+      return window.__glSoftP || (window.__glSoftP = new Promise(function (fin) {
       var hecho = function (v) { window.__glSoftV = v; fin(v); };
       try {
         if (!window.Worker || !window.OffscreenCanvas) throw 0;
-        var w = new Worker(URL.createObjectURL(new Blob(["var r=true;try{var g=new OffscreenCanvas(1,1).getContext('webgl');if(g){var x=g.getExtension('WEBGL_debug_renderer_info');r=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)));}}catch(e){}postMessage(r);close();"], { type: 'text/javascript' })));
+        var url = URL.createObjectURL(new Blob(["var r=true;try{var g=new OffscreenCanvas(1,1).getContext('webgl');if(g){var x=g.getExtension('WEBGL_debug_renderer_info');r=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)));}}catch(e){}postMessage(r);close();"], { type: 'text/javascript' }));
+        var w = new Worker(url);
+        URL.revokeObjectURL(url);
         w.onmessage = function (e) { hecho(!!e.data); };
         w.onerror = function () { hecho(true); };
       } catch (e) {
@@ -57,7 +61,8 @@
           hecho(r);
         }, 3000);
       }
-    });
+    }));
+    };
     // Escala de la web segun la ventana, tomando 1280x600 como referencia.
     // --k: solo crece (ventanas grandes o zoom del navegador por debajo del 100 %); con zoom por encima
     //      del 100 % no encoge, para que el texto siga creciendo como espera quien hace zoom.
@@ -88,13 +93,13 @@
 <!-- las fuentes no retienen el primer pintado (la carga ya se ve con la de reserva; js/carga.js espera a document.fonts) -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..800&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400..600&family=Inter:wght@400..700&display=swap">
 <!-- las cinco geometricas de "lo que sea" (js/letras.js), recortadas a esas letras: unos pocos KB -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=anything&display=swap">
+<link rel="stylesheet" id="fuentes-morfo" data-href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Poiret+One&family=Major+Mono+Display&family=Comfortaa:wght@700&family=Monoton&text=anything&display=swap">
 <link rel="preload" as="image" href="assets/img/hassiel-alexander-retrato-poster.webp" fetchpriority="high">
 <link rel="stylesheet" href="app/style.css?v=5abb8f33eb">
 <link rel="stylesheet" href="app/portada.css?v=7af444ba3a">
-<link rel="stylesheet" href="app/n8n.css?v=5abe6870c5">
-<link rel="stylesheet" href="app/flow.css?v=32c10a070c">
-<link rel="modulepreload" href="app-en/main.js?v=cf7d9c4965">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="app/n8n.css?v=5abe6870c5">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="app/flow.css?v=32c10a070c">
+<link rel="modulepreload" href="app-en/main.js?v=ffd631c157">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -139,8 +144,8 @@
   ]
 }
 </script>
-<link rel='stylesheet' href='voz/demo.css?v=8'>
-<script type='module' src='voz/demo.js?v=8'></script>
+<link rel='stylesheet' href='voz/demo.css?v=10'>
+<script type='module' src='voz/demo.js?v=10'></script>
 </head>
 <body>
 <video class="bg-liquid" muted loop playsinline preload="none" poster="assets/video/ondas.webp" aria-hidden="true"><source src="assets/video/ondas.webm?v=1" type="video/webm; codecs=vp9"><source src="assets/video/ondas.mp4?v=1" type="video/mp4"></video>
@@ -204,13 +209,13 @@
     <p class="hero-hint" aria-hidden="true"><span>Scroll</span><i></i></p>
   </section>
 
-  <script src="app/carga.js?v=2a9468e32d"></script>
+  <script src="app/carga.js?v=18221149b4"></script>
   <!-- precarga: herramientas/ingles.mjs -->
 <link rel="modulepreload" href="app-en/c-KRJRPZJG.js">
-<link rel="modulepreload" href="app-en/c-UYPWRDVO.js">
-<link rel="modulepreload" href="app-en/c-6L7IQULO.js">
+<link rel="modulepreload" href="app-en/c-I5FF6VRD.js">
+<link rel="modulepreload" href="app-en/c-XDOBIYHJ.js">
+<link rel="modulepreload" href="app-en/c-RQWOSFTD.js">
   <!-- /precarga -->
-
 
   <div class="panels">
     <!-- 02 DISENO -->
@@ -227,7 +232,7 @@
         <div class="block-head">
           <h3>Creative animation</h3>
         </div>
-        <video class="anim-video" controls playsinline preload="none" poster="assets/video/animacion-creativa-hassiel-alexander.webp" width="1920" height="1080"><source src="assets/video/animacion-creativa-hassiel-alexander.mp4" type="video/mp4"></video>
+        <video class="anim-video" controls playsinline preload="none" data-poster="assets/video/animacion-creativa-hassiel-alexander.webp" width="1920" height="1080"><source src="assets/video/animacion-creativa-hassiel-alexander.mp4" type="video/mp4"></video>
       </div>
 
       <div class="block" data-sh="muro" data-pal="design" data-muro data-lay="side" data-pegar data-grow="no">
@@ -383,11 +388,11 @@
             <div class="dev-ph" data-ph="duo">
               <div class="dev-scr dev-duo" data-q="duoL"><div class="dk dk-l"></div></div>
               <div class="dev-scr dev-duo" data-q="duoR"><div class="dk dk-r"></div></div>
-              <img class="dev-img" src="assets/img/telefono-plegable-panel-de-negocio.webp" srcset="assets/img/telefono-plegable-panel-de-negocio-800.webp 800w, assets/img/telefono-plegable-panel-de-negocio.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1200" alt="A half-open foldable iPhone showing the business side on both halves of the screen">
+              <img class="dev-img" loading="lazy" decoding="async" src="assets/img/telefono-plegable-panel-de-negocio.webp" srcset="assets/img/telefono-plegable-panel-de-negocio-800.webp 800w, assets/img/telefono-plegable-panel-de-negocio.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1200" alt="A half-open foldable iPhone showing the business side on both halves of the screen">
             </div>
             <div class="dev-ph" data-ph="iphone">
               <div class="dev-scr dev-iph" data-q="iphone"><div class="phone"></div></div>
-              <img class="dev-img" src="assets/img/iphone-15-pro-max-chat-de-cliente.webp" srcset="assets/img/iphone-15-pro-max-chat-de-cliente-800.webp 800w, assets/img/iphone-15-pro-max-chat-de-cliente.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1200" alt="An iPhone 15 Pro Max with the customer chat on screen">
+              <img class="dev-img" loading="lazy" decoding="async" src="assets/img/iphone-15-pro-max-chat-de-cliente.webp" srcset="assets/img/iphone-15-pro-max-chat-de-cliente-800.webp 800w, assets/img/iphone-15-pro-max-chat-de-cliente.webp 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="1200" alt="An iPhone 15 Pro Max with the customer chat on screen">
             </div>
             <figcaption><span>Your business</span><span>Your customer</span></figcaption>
           </figure>
@@ -466,6 +471,6 @@
   <a class="yt-pop-link" target="_blank" rel="noopener">Watch on YouTube</a>
 </div>
 
-<script type="module" src="app-en/main.js?v=cf7d9c4965"></script>
+<script type="module" src="app-en/main.js?v=ffd631c157"></script>
 </body>
 </html>

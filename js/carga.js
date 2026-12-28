@@ -3,15 +3,8 @@
 // seccion por la que se entra (la portada o la del enlace) y deja encajadas e iniciadas sus pantallas.
 // - El orbe se dibuja en un hilo aparte (OffscreenCanvas en un Worker): el trabajo del hilo principal ya no
 //   lo congela. Sin Worker, con movimiento reducido o en modo ligero, va un disco en CSS.
-// - Cualquier modulo registra lo que la carga debe esperar con window.__cargaTarea(promesa, extra, larga).
-//   Las tareas normales se esperan hasta el tope (4,5 s desde que se abrio la pagina); las extra, hasta 2,5 s;
-//   las largas, hasta 4,6 s. Largas son la preparacion de toda la web (js/main.js: iniciar las secciones y
-//   encajar todas las pantallas): en un equipo lento era trabajo de cientos de milisegundos que caia en mitad
-//   del primer recorrido y lo trababa. Se aprovecha la carga para hacerlo, pero sin pasar de 5 s: sale como
-//   tarde a los 4,6 s y, con el orbe recogiendose (0,38 s), a los 5 s ya no esta. Lo que no haya terminado
-//   sigue despues, en ratos libres y por orden de cercania.
-// - Dura al menos 0,9 s. Al terminar, el orbe se recoge y vuela al logo; window.__carga se resuelve y la
-//   portada arranca su entrada.
+// Solo el contenido visible retiene la entrada. La preparación de pantallas adyacentes
+// continúa después de la transición sin esperar las fuentes decorativas ni el vídeo entero.
 // Es un script clasico, sin modulo, para que corra antes que main.js.
 (function () {
   var d = document.documentElement;
@@ -22,16 +15,17 @@
   // ---------- Tareas que la carga espera ----------
   var tareas = [], hechas = 0, cambio = function () {};
   // EXTRA, MAX y MAXP cuentan desde que se abrio la pagina (ver Espera, abajo)
-  var MIN = 900, EXTRA = 2500, MAX = 4500, MAXP = 4600;
+  var MIN = 700, EXTRA = 900, MAX = 2200, MAXP = 2500;
   window.__cargaTarea = function (p, extra, larga) {
     if (!p || !p.then) return p;
     var t = { extra: !!extra, larga: !!larga, ok: false };
     tareas.push(t);
     cambio();
-    var hecho = function () { if (!t.ok) { t.ok = true; hechas++; cambio(); } };
+    var limite;
+    var hecho = function () { if (!t.ok) { clearTimeout(limite); t.ok = true; hechas++; cambio(); } };
     p.then(hecho, hecho);
     // ninguna tarea retiene la carga mas de 8 s (las largas, hasta su tope) aunque su promesa no termine nunca
-    setTimeout(hecho, larga ? MAXP : 8000);
+    limite = setTimeout(hecho, larga ? MAXP : 8000);
     return p;
   };
 
@@ -39,7 +33,7 @@
   // (VP9 con transparencia decodificado por software en un movil viejo), se queda la imagen fija.
   var video = document.querySelector('.hero-video');
   var movil = matchMedia('(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5)').matches;
-  if (video) {
+  if (video && !matchMedia('(prefers-reduced-motion: reduce)').matches && video.canPlayType('video/webm; codecs="vp9"')) {
     if (movil && video.dataset.srcM) video.src = video.dataset.srcM;
     var mc = navigator.mediaCapabilities;
     var fluido = mc && mc.decodingInfo ? mc.decodingInfo({ type: 'file', video: { contentType: 'video/webm; codecs="vp09.00.10.08"', width: movil ? 450 : 540, height: movil ? 800 : 960, bitrate: movil ? 700000 : 1200000, framerate: 24 } })
@@ -53,9 +47,9 @@
       if (!s) { video.dataset.lento = '1'; return; }
       if (!verPortada) return;
       video.preload = 'auto';
-      if (video.readyState >= 4) return;
+      if (video.readyState >= 3) return;
       return new Promise(function (r) {
-        video.addEventListener('canplaythrough', r, { once: true });
+        video.addEventListener('canplay', r, { once: true });
         video.addEventListener('error', r, { once: true });
       });
     });
@@ -98,7 +92,7 @@
       window.__orbeT0 = performance.now();
       var off = cv.transferControlToOffscreen();
       worker = new Worker('js/orbe-worker.js');
-      worker.onmessage = function (e) { if (e.data === 'sin-gl') root.classList.add('ld-sin-gl'); if (e.data && e.data.cuadros) window.__orbeCuadros = e.data.cuadros; if (e.data === 'pinta') {
+      worker.onmessage = function (e) { if (typeof e.data?.soft === "boolean") window.__glSoftV = e.data.soft; if (e.data === 'sin-gl') root.classList.add('ld-sin-gl'); if (e.data && e.data.cuadros) window.__orbeCuadros = e.data.cuadros; if (e.data === 'pinta') {
         window.__orbeT = performance.now();
         // automatico: el orbe entra en cuanto el equipo lo tiene (en este portatil tarda 2,6 s; con buena grafica,
         // al momento) y el disco se funde en el (portada.css). Si llega con la carga ya acabada, se queda el disco
@@ -119,12 +113,12 @@
 
   // ---------- Espera ----------
   // EXTRA, MAX y MAXP cuentan desde que se abrio la pagina (performance.now), no desde este script: con red
-  // lenta el script llega tarde y la espera total se alargaba a 12 s. MIN si cuenta desde aqui: el orbe se ve 0,9 s
-  var cargada = new Promise(function (r) { document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }); });
+  // lenta el script llega tarde y la espera total se alargaba a 12 s. MIN si cuenta desde aqui: el orbe se ve 0,7 s
+  var cargada = new Promise(function (r) { document.readyState !== 'loading' ? r() : document.addEventListener('DOMContentLoaded', r, { once: true }); });
   cargada.then(function () { cargadaYa = true; progreso(); });
-  // las hojas de fuentes ya no retienen el pintado: se espera a que esten puestas (load) y a la del nombre
+  // Esperar solo a la tipografía del nombre.
   var fuentes = document.fonts ? cargada.then(function () {
-    return Promise.all([document.fonts.load('800 48px "Bricolage Grotesque"').catch(function () {}), document.fonts.ready]);
+    return Promise.all([document.fonts.load('800 48px "Bricolage Grotesque"').catch(function () {})]);
   }) : Promise.resolve();
   fuentes.then(function () { fuentesYa = true; progreso(); });
   var listo = false;
@@ -178,6 +172,6 @@
         if (worker) { worker.postMessage({ fin: true }); worker = null; }
         root.remove();
       }, DUR + 450);
-    }, reduce ? 0 : 380);
+    }, reduce ? 0 : 260);
   }
 })();

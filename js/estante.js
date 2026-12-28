@@ -45,13 +45,16 @@ export function estante(bloque, reduce) {
   medir();
 
   const decidir = on => {
-    if (on && !reduce.matches) {
+    if (on && !document.hidden && !reduce.matches) {
       if (!v.src) v.src = v.dataset.src;
       v.play().catch(() => {});
     } else if (!v.paused) v.pause();
   };
   // empieza a cargar un poco antes de llegar, para que ya este en marcha al verse
-  alAcercarse(bloque, () => { if (!v.src) { v.src = v.dataset.src; v.preload = 'auto'; v.load(); } return esperaMedia(v); }, 2.5);
-  new IntersectionObserver(([e]) => decidir(e.intersectionRatio > 0), { threshold: 0.08 }).observe(bloque);
-  reduce.addEventListener?.('change', () => decidir(false));
+  alAcercarse(bloque, () => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return esperaMedia(v); }, 2.5);
+  let visible = false;
+  const sync = () => decidir(visible);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(bloque);
+  reduce.addEventListener?.('change', sync);
+  document.addEventListener('visibilitychange', sync);
 }

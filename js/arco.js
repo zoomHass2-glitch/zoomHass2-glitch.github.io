@@ -124,15 +124,29 @@ export function arcoGaleria(wall, items) {
 
   const fotos = items.map(() => gl.createTexture());
   const hay = items.map(() => 0);
+  let subida = Promise.resolve();
+  const turnoTextura = () => (subida = subida.then(() => new Promise(r => requestAnimationFrame(r))));
   const imgs = items.map((it, i) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.referrerPolicy = 'no-referrer';
     img.decoding = 'async';
-    img.addEventListener('load', () => {
+    img.addEventListener('load', async () => {
+      // Decodificar fuera del hilo de dibujo y subir una textura por turno.
+      // La ficha ampliada conserva siempre el original.
+      const ancho = Math.min(img.naturalWidth, Math.max(640, Math.ceil(pw * dpr * 1.5)));
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(img, { resizeWidth: ancho,
+          resizeHeight: Math.round(ancho * img.naturalHeight / img.naturalWidth),
+          resizeQuality: 'high', premultiplyAlpha: 'none' });
+      } catch { await img.decode?.().catch(() => {}); }
+      await turnoTextura();
+      if (gl.isContextLost()) { bitmap?.close(); return; }
       gl.bindTexture(gl.TEXTURE_2D, fotos[i]);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap || img);
+      bitmap?.close();
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

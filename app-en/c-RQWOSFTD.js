@@ -1,0 +1,1 @@
+var r=matchMedia("(prefers-reduced-motion: reduce)"),i=r,e=0;addEventListener("resize",()=>{clearTimeout(e),e=setTimeout(()=>dispatchEvent(new Event("redim-fin")),180)},{passive:!0});var d=t=>addEventListener("redim-fin",t);export{r as a,i as b,d as c};

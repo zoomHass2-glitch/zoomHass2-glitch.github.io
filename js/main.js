@@ -15,10 +15,6 @@ import { transformar } from './tarjeta.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 import { reduce } from './quieto.js';
-// El modo ligero ya no se activa solo por ir lento ni por no tener grafica: congelaba para siempre el carrusel,
-// los titulos y los lienzos de quien lo activaba (15-12-2026). Queda para televisores y equipos muy justos
-// (index.html); la fluidez se consigue con la web completa
-
 /* ---------- Secciones: cada una se inicia la primera vez que se visita ---------- */
 const panels = Object.fromEntries($$('.panel').map(p => [p.id, p]));
 const cards = $$('.hub-card');
@@ -46,28 +42,30 @@ function ensure(id) {
 }
 
 
+// Una descarga fallida del cargador no debe impedir la navegación.
+if (!window.__carga) {
+  document.querySelector('.loader')?.remove();
+  document.documentElement.classList.remove('cargando');
+  window.__carga = Promise.resolve();
+}
 const bg = luz({ reduce });
 
 // Fondo de ondas: el shader "Waves" grabado como video en bucle (20 s), asi no calcula nada en la grafica.
 // Quieto con movimiento reducido y en pausa con la pestaña oculta
 const liquid = document.querySelector('.bg-liquid');
 if (liquid) {
-  liquid.preload = 'auto';
+  let entrada = false;
   // un 3 % mas rapido que la grabacion original
   liquid.defaultPlaybackRate = liquid.playbackRate = 1.03;
   // tambien en pausa mientras un fondo propio de seccion lo tapa (js/fondos.js): no se decodifica para nada
-  // y en modo ligero se queda quieto en su imagen: son las ondas de adorno, no contenido
-  const quieto = () => reduce.matches || document.hidden || document.documentElement.classList.contains('fondo-tapado') || document.documentElement.classList.contains('ligero');
+  const quieto = () => !entrada || reduce.matches || document.hidden || document.documentElement.classList.contains('fondo-tapado');
   const sync = () => (quieto() ? liquid.pause() : liquid.play().catch(() => {}));
   addEventListener('fondo-tapado', sync);
-  addEventListener('ligero', sync);
   reduce.addEventListener?.('change', sync);
   document.addEventListener('visibilitychange', sync);
-  sync();
+  window.__carga.then(() => { entrada = true; sync(); });
 }
 const deck = makeDeck({ bg, reduce, ensure });
-// las pantallas cercanas a la de entrada se encajan con la carga delante: es trabajo pesado que asi no se ve
-window.__cargaTarea?.(deck.encajarCerca?.(), true);
 menuLateral();
 // Animaciones CSS en bucle (cometas de las tarjetas, cintas, pulsos de n8n): seguian corriendo con su
 // pantalla fuera de la vista. Cada pantalla que no se ve lleva .fuera y el CSS las congela.
@@ -77,13 +75,29 @@ menuLateral();
     // y los videos de dentro se pausan: con la pantalla lejos (content-visibility: hidden, js/deck.js) el navegador
     // deja de avisar a los observadores de su interior y algunos (la estanteria, 1440 px) seguian decodificando
     // fuera de la vista hasta el pie. Al volver se reanudan solo los que se pausaron aqui
+    const pausar = s => s.querySelectorAll('video').forEach(v => {
+      if (!v.paused && !v.controls) { v.dataset.pausaFuera = '1'; v.pause(); }
+      else if (v.controls && s.classList.contains('fuera')) v.pause();
+    });
+    const reanudar = s => {
+      if (document.hidden) return;
+      s.querySelectorAll('video[data-pausa-fuera]').forEach(v => {
+        if (v.closest('.fuera')) return;
+        delete v.dataset.pausaFuera;
+        if (!v.ended && v.paused) v.play().catch(() => {});
+      });
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reanudar(tira);
+      else tira.querySelectorAll('.scr:not(.fuera)').forEach(pausar);
+    });
     const marcar = e => {
       const s = e.target, fuera = !e.isIntersecting;
       s.classList.toggle('fuera', fuera);
-      if (fuera) s.querySelectorAll('video').forEach(v => { if (!v.paused) { v.dataset.pausaFuera = '1'; v.pause(); } });
-      else s.querySelectorAll('video[data-pausa-fuera]').forEach(v => { delete v.dataset.pausaFuera; v.play().catch(() => {}); });
+      if (fuera) pausar(s);
+      else reanudar(s);
     };
-    const io = new IntersectionObserver(es => es.forEach(marcar), { root: getComputedStyle(tira).overflowY === 'visible' ? null : tira, rootMargin: '15% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(marcar), { root: getComputedStyle(tira).overflowY === 'visible' ? null : tira, rootMargin: '0px' });
     tira.querySelectorAll('.scr').forEach(s => io.observe(s));
   }
 }
@@ -105,7 +119,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
       if (section) ensure(section.id);
       cerca.unobserve(entry.target);
     }
-  }, {rootMargin:'100% 0px'});
+  }, {rootMargin:'40% 0px'});
   for (const section of Object.values(panels)) {
     if (section.firstElementChild) cerca.observe(section.firstElementChild);
   }
@@ -136,7 +150,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
   }
   const mide = new ResizeObserver(es => es.forEach(e => { const s = st.find(x => x.c === e.target); if (s) { s.w = e.target.offsetWidth; s.h = e.target.offsetHeight; } }));
   for (const s of st) { s.w = s.c.offsetWidth; s.h = s.c.offsetHeight; mide.observe(s.c); }
-  let raf = 0, last = 0, visible = true;
+  let raf = 0, last = 0, visible = false, started = false;
   // Embestida: tras la entrada, una tarjeta cada 2,6 s se lanza hacia el espectador (translateZ
   // 110 px en 180 ms), aguanta 300 ms de frente con un golpe de luz y vuelve en 900 ms. Se salta
   // la que tiene el raton encima. Solo transform y opacidad.
@@ -165,7 +179,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
   };
   const step = now => {
     // en pantallas tactiles no hay cursor que seguir: 30 imagenes por segundo bastan para el vaiven
-    if (!fino && now - last < 32) { raf = requestAnimationFrame(step); return; }
+    if (now - last < (fino ? 15 : 32)) { raf = requestAnimationFrame(step); return; }
     let dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const t = now / 1000;
@@ -215,26 +229,32 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
         s.ry += s.vy * h;
       }
       const c = s.c;
-      c._rx = s.rx.toFixed(2);
-      c._ry = s.ry.toFixed(2);
-      transformar(c);
+      const rx = s.rx.toFixed(2), ry = s.ry.toFixed(2);
+      if (rx !== c._rx || ry !== c._ry) {
+        c._rx = rx;
+        c._ry = ry;
+        transformar(c);
+      }
       // profundidad: el contenido se adelanta hacia donde se inclina la tarjeta. Se escribe en el icono y
       // el dibujo, no como variable heredada en la tarjeta (eso recalculaba todo su contenido por imagen)
       const pr = `${(s.ry * 0.45).toFixed(1)}px ${(-s.rx * 0.45).toFixed(1)}px`;
       if (pr !== s.pr) { s.pr = pr; for (const e of s.prof) e.style.translate = pr; }
       // sin cursor el brillo queda quieto: moverlo repintaba la tarjeta en cada imagen
-      if (!fino) continue;
-      // brillo: en el cursor, o del lado que la inclinacion levanta hacia la luz
-      if (!s.cur) { px = 0.5 + (s.ry / MAX) * 0.9; py = 0.5 - (s.rx / MAX) * 0.9; }
+      if (!fino || (!s.cur && !s.glareActive)) continue;
+      // El brillo solo repinta durante la interacción y vuelve al centro al salir.
+      if (!s.cur) {
+        s.glareActive = false;
+        px = py = .5;
+      } else s.glareActive = true;
       // tamano cacheado (ResizeObserver): leer offsetWidth tras escribir estilos forzaba un recalculo por fotograma
-      s.g?.style.setProperty('--gx', `${(px * s.w).toFixed(1)}px`);
-      s.g?.style.setProperty('--gy', `${(py * s.h).toFixed(1)}px`);
+      const gx = (px * s.w).toFixed(1), gy = (py * s.h).toFixed(1);
+      if (s.gx !== gx) s.g?.style.setProperty('--gx', (s.gx = gx) + 'px');
+      if (s.gy !== gy) s.g?.style.setProperty('--gy', (s.gy = gy) + 'px');
     }
     raf = requestAnimationFrame(step);
   };
   const sync = () => {
-    // en modo ligero las tarjetas se quedan quietas: el vaiven es adorno y cuesta un recalculo por imagen
-    const on = visible && !document.hidden && !reduce.matches && !document.documentElement.classList.contains('ligero');
+    const on = started && visible && !document.hidden && !reduce.matches;
     grid?.classList.toggle('quieta', !on);
     if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(step); }
     if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -242,11 +262,11 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
     if (!on && lungeI >= 0) { const s = st[lungeI]; lunge(s, 0); s.c.style.zIndex = s.z0 ?? ''; lungeI = -1; nextLunge = performance.now() + 1200; }
     if (reduce.matches) for (const s of st) { s.c._rx = s.c._ry = 0; transformar(s.c); }
   };
+  window.__carga.then(() => { started = true; sync(); });
   const hero = $('.hero');
   if (hero) new IntersectionObserver(([e]) => { visible = e.intersectionRatio > 0; sync(); }, { threshold: [0, 0.01] }).observe(hero);
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
-  addEventListener('ligero', sync);
   sync();
 }
 

@@ -359,7 +359,7 @@ function tramos({ tira, reduce }) {
     cols = W < 700 ? 64 : W < 1300 ? 112 : 128;
     rows = Math.max(24, Math.round((cols * H) / W));
     for (const it of items) {
-      if (it.vid) { fuente(it); continue; }
+      if (it.vid) continue;
       if (it.muro) { it.filas = 0; continue; }
       it.cv.width = cols;
       it.cv.height = rows;
@@ -373,11 +373,11 @@ function tramos({ tira, reduce }) {
   const fuente = it => {
     if (!it.cargado) return;
     const src = new URL(vertical.matches ? it.rec.v : it.rec.h, location.href).href;
-    if (it.vid.src !== src) { it.vid.classList.remove('on'); it.vid.src = src; if (it.al > 0 && !reduce.matches) it.vid.play().catch(() => {}); }
+    if (it.vid.src !== src) { it.vid.classList.remove('on'); it.vid.src = src; }
   };
   const gestionar = it => {
-    const ver = it.al > 0, cerca2 = ver || cerca(it);
-    if (cerca2 && !it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
+    const ver = it.al > 0;
+    if (ver && !document.hidden && !it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
     if (ver && !reduce.matches && !document.hidden && !it.capa.hasAttribute('data-quieto')) {
       if (it.vid.paused) {
         // mismo grupo (1.1 y 1.2): arranca en el mismo instante que la que ya suena, para que el campo no salte
@@ -409,21 +409,30 @@ function tramos({ tira, reduce }) {
   const colocar = () => {
     F = Math.round(H * 0.3);
     E = Math.round(H * 0.16);
-    tira.style.setProperty('--funde', `${2 * E}px`);
+
     const u = scrs[scrs.length - 1];
-    fin = u.offsetTop + u.offsetHeight;
+    fin = (u._inicio ?? u.offsetTop) + (u._alto ?? u.offsetHeight);
     for (const it of items) {
       const z = it.tr.scrs[it.tr.scrs.length - 1];
-      it.a = it.tr.scrs[0].offsetTop;
-      it.b = z.offsetTop + z.offsetHeight;
-      if (it.muro) medirMuro(it);
+      it.a = it.tr.scrs[0]._inicio ?? it.tr.scrs[0].offsetTop;
+      it.b = (z._inicio ?? z.offsetTop) + (z._alto ?? z.offsetHeight);
     }
+    tira.style.setProperty('--funde', 2 * E + 'px');
+    // Mantener juntas las lecturas geométricas para no recalcular la tira por cada muro.
+    for (const it of items) if (it.muro) medirMuro(it);
     mezclar();
   };
   // el muro mide lo que el tramo: mismas columnas que una pantalla y tantas filas como pantallas tenga
   const medirMuro = it => {
     it.top = it.a - (it.funde ? E : 0);
     it.bot = it.b + (it.alarga ? E : 0);
+    if (it === auto) {
+      const agente = document.getElementById('lia');
+      if (agente?._alto) {
+        it.capa.style.setProperty('--voz-y', Math.max(0, agente._inicio - it.top) + 'px');
+        it.capa.style.setProperty('--voz-h', agente._alto + 'px');
+      }
+    }
     if (it.vid) {
       // el video cubre rec.s pantallas: cada pantalla del dibujo mide lo que la ventana
       it.vid.style.height = `${Math.max(it.rec.s * H, it.bot - it.top)}px`;
@@ -454,7 +463,7 @@ function tramos({ tira, reduce }) {
   const rampa = v => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
   let st = tira.scrollTop;
   // la que llega en menos de una pantalla se prepara antes para que aparezca ya hecha
-  // el video de fondo empieza a bajar con dos pantallas y media de antelacion (con 1,5 llegaba tarde)
+  // El vídeo se anticipa en la cola compartida. Esta distancia solo afecta al lienzo.
   const cerca = it => it.al === 0 && it.a - F < st + H * 2.5 && it.b + F > st - H;
   const mezclar = () => {
     const y = st + H / 2;
@@ -487,6 +496,10 @@ function tramos({ tira, reduce }) {
       if (it.vid) gestionar(it);
     }
     // con un fondo propio tapando la ventana, las ondas del fondo general no se ven: main.js las pausa
+    // En la unión de dos muros el fondo de portada queda oculto por ambos.
+    if (!tapada && items.some(it => it.muro && it.a <= st && it.b > st)) {
+      tapada = items.some(it => it.muro && it.a <= st + H && it.b >= st + H && it.a > st);
+    }
     if (tapada !== tapadaAntes) {
       tapadaAntes = tapada;
       document.documentElement.classList.toggle('fondo-tapado', tapada);
@@ -589,7 +602,7 @@ function tramos({ tira, reduce }) {
   const ro = new ResizeObserver(recolocar);
   scrs.forEach(s => ro.observe(s));
   alAcabarResize(() => { size(); recolocar(); if (reduce.matches) still(); });
-  vertical.addEventListener?.('change', () => items.forEach(it => it.vid && fuente(it)));
+  vertical.addEventListener?.('change', () => { items.forEach(it => it.vid && fuente(it)); sync(); });
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener?.('change', sync);
   sync();

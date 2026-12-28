@@ -57,13 +57,13 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
     if (!cargado) return;
     const src = new URL(f.src, location.href).href;
     // el primer fotograma en WebP (pocos KB) tapa la caja mientras el video llega: sin el quedaba vacia
-    if (v.src !== src) { v.poster = f.src.replace(/\.webm$/, '.webp'); v.src = src; v.load(); }
+    if (v.src !== src) { if (/\.webm$/.test(f.src)) v.poster = f.src.replace(/\.webm$/, '.webp'); v.src = src; }
   };
   const sync = () => {
     const on = abierto && viendo && !document.hidden;
     if (on && !cargado) { cargado = true; v.preload = 'auto'; poner(); }
-    if (on) v.play().catch(() => {});
-    else v.pause();
+    if (on && v.paused) v.play().catch(() => {});
+    else if (!on && !v.paused) v.pause();
   };
   poner();
   q.addEventListener?.('change', () => { poner(); sync(); });
@@ -71,7 +71,7 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
   document.addEventListener('visibilitychange', sync);
   // se precarga una pantalla antes de verse
   alAcercarse(observar, () => { if (!cargado) { cargado = true; v.preload = 'auto'; poner(); } return esperaMedia(v); }, 2.5);
-  new IntersectionObserver(([e]) => { viendo = e.intersectionRatio > 0; sync(); }, { threshold: 0.2 }).observe(observar);
+  new IntersectionObserver(([e]) => { viendo = e.isIntersecting; sync(); }, { threshold: 0 }).observe(observar);
   return {
     video: v,
     formato,

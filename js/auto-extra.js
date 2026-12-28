@@ -1,3 +1,4 @@
+import { preparar } from './cerca.js';
 // Seccion 01, pantallas 1.1 (con los tres pasos), 1.3 y cierre. Estructura tomada de higgsfield.ai/higgsfield-api:
 // conecta una vez (codigo real que se escribe solo), catalogo con filtro por area, tres pasos que se
 // encienden en orden y un cierre sobre una ola de puntos.
@@ -370,10 +371,11 @@ function pasos(root) {
   });
   let open = true, visible = false;
   const sync = () => {
-    const on = open && visible;
+    const on = open && visible && !document.hidden;
     if (on) st.classList.add('run');
     st.classList.toggle('st-live', on && !reduce.matches);
   };
+  document.addEventListener('visibilitychange', sync);
   watch(st, v => { visible = v; sync(); });
   return { show() { open = true; sync(); }, hide() { open = false; sync(); } };
 }
@@ -462,18 +464,24 @@ function cierre(scr) {
 
 export function extra(panel) {
   const parts = [];
-  const c = panel.querySelector('[data-conn]');
-  if (c) parts.push(conecta(c));
-  const k = panel.querySelector('[data-cat]');
-  if (k) catalogo(k);
-  const p = panel.querySelector('[data-steps]');
-  if (p) parts.push(pasos(p));
-  const e = panel.querySelector('[data-end]');
-  if (e) parts.push(cierre(e));
-  const fq = panel.querySelector('.ae-faq');
-  if (fq) parts.push(faqAnim(fq, reduce));
+  let active = true;
+  function montar(selector, init) {
+    const el = panel.querySelector(selector);
+    if (!el) return;
+    preparar(el, () => {
+      const part = init(el);
+      if (!part) return;
+      parts.push(part);
+      if (!active) part.hide();
+    }, 85);
+  }
+  montar('[data-conn]', conecta);
+  montar('[data-cat]', catalogo);
+  montar('[data-steps]', pasos);
+  montar('[data-end]', cierre);
+  montar('.ae-faq', el => faqAnim(el, reduce));
   return {
-    show() { parts.forEach(x => x.show()); },
-    hide() { parts.forEach(x => x.hide()); },
+    show() { active = true; parts.forEach(x => x.show()); },
+    hide() { active = false; parts.forEach(x => x.hide()); },
   };
 }

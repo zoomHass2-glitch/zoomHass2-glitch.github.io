@@ -28,7 +28,7 @@ export function menuLateral() {
   for (let c = 0; c < COPIAS; c++) {
     SECCIONES.forEach(([id, t], i) => {
       const extra = c ? ' aria-hidden="true" tabindex="-1"' : '';
-      h += `<a class="ml-p" href="#${id}" data-i="${i}" style="--mc: var(--mc${i})"${extra}><img src="assets/img/menu/${id}.webp" alt="" width="640" height="300" loading="lazy" decoding="async" draggable="false"><span>${t}</span></a>`;
+      h += `<a class="ml-p" href="#${id}" data-i="${i}" style="--mc: var(--mc${i})"${extra}><img data-src="assets/img/menu/${id}.webp" alt="" width="640" height="300" loading="lazy" decoding="async" draggable="false"><span>${t}</span></a>`;
     });
   }
   nav.innerHTML = `<div class="ml-tira">${h}</div>`;
@@ -116,6 +116,7 @@ export function menuLateral() {
   const abre = () => {
     clearTimeout(cierre);
     if (abierto || html.classList.contains('cargando')) return;
+    for (const img of imgs) if (!img.src) img.src = img.dataset.src;
     abierto = true;
     medir();
     centrarActual();

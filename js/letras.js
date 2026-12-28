@@ -15,11 +15,14 @@ const SR = 'fx-sr';
 // el degradado del titulo se reparte entre las piezas: cada una pinta el trozo que le toca
 function repartir(el, piezas) {
   const W = el.clientWidth, H = el.clientHeight;
-  el.style.setProperty('--bw', W + 'px');
-  el.style.setProperty('--bh', H + 'px');
-  for (const p of piezas) {
+  const puntos = piezas.map(p => {
     let x = 0, y = 0;
     for (let n = p; n && n !== el; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { p, x, y };
+  });
+  el.style.setProperty('--bw', W + 'px');
+  el.style.setProperty('--bh', H + 'px');
+  for (const {p,x,y} of puntos) {
     p.style.setProperty('--bx', -x + 'px');
     p.style.setProperty('--by', -y + 'px');
   }
@@ -113,18 +116,35 @@ function morfo(texto) {
   let i = 0, anims = [];
   const medir = () => {
     for (const c of capas) c.l.style.fontSize = MORF_ESC + 'em';
-    const w0 = capas[0].l.offsetWidth;
-    for (const c of capas.slice(1)) {
-      const w = c.l.offsetWidth;
+    const anchos = capas.map(c => c.l.offsetWidth);
+    const w0 = anchos[0];
+    for (let k = 1; k < capas.length; k++) {
+      const c = capas[k], w = anchos[k];
       c.r = w ? Math.max(0.4, Math.min(1.45, w0 / w)) : 1;
       c.l.style.fontSize = (MORF_ESC * c.r).toFixed(4) + 'em';
     }
   };
   const limpiar = () => { anims.forEach(a => a.cancel()); anims = []; };
   const mostrar = j => capas.forEach((c, k) => (c.l.style.opacity = k === j ? '' : 0));
+  // El temporizador de la animación solo usa coordenadas ya calculadas.
+  // Al cambiar la fuente o el ancho se renuevan tras la maquetación.
+  const actualizar = () => {
+    for (const c of capas) c.pos = c.cs.map(a => ({
+      x: a.offsetLeft + a.offsetWidth / 2,
+      y: a.offsetTop + a.offsetHeight / 2,
+      w: a.offsetWidth, h: a.offsetHeight
+    }));
+  };
+  const posiciones = new ResizeObserver(actualizar);
+  for (const c of capas) posiciones.observe(c.l);
   const ir = j => {
-    limpiar();
     const A = capas[i], B = capas[j];
+    if (!A.pos || !B.pos) return;
+    limpiar();
+    const medidas = A.pos.map((a,k) => {
+      const b = B.pos[k];
+      return { dx: b.x - a.x, dy: b.y - a.y, sx: b.w / (a.w || 1) || 1, ha: a.h, hb: b.h };
+    });
     mostrar(i);
     B.l.style.opacity = '';
     // dura menos que un tic (1,02 s): 460 ms por letra y 26 ms entre letras, unos 0,7 s en total
@@ -134,20 +154,18 @@ function morfo(texto) {
     for (let k = 0; k < n; k++) {
       const a = A.cs[k], b = B.cs[k];
       if (a.classList.contains('mf-sp')) continue;
-      const dx = b.offsetLeft + b.offsetWidth / 2 - (a.offsetLeft + a.offsetWidth / 2);
-      const dy = b.offsetTop + b.offsetHeight / 2 - (a.offsetTop + a.offsetHeight / 2);
-      const sx = (b.offsetWidth / (a.offsetWidth || 1)) || 1;
+      const { dx, dy, sx, ha, hb } = medidas[k];
       // las letras del centro cruzan algo despues, como una onda que recorre la palabra
       const o = { duration: D, delay: k * ST, easing: ez, fill: 'both' };
       const g = k % 2 ? 1 : -1;
       anims.push(a.animate([
         { transform: 'none', opacity: 1 },
-        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 0.06 * a.offsetHeight}px) scale(${(1 + sx) / 2}, ${(1 + sy) / 2 * 0.82}) skewX(${g * 12}deg)`, opacity: 0.25, offset: 0.42 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 0.06 * ha}px) scale(${(1 + sx) / 2}, ${(1 + sy) / 2 * 0.82}) skewX(${g * 12}deg)`, opacity: 0.25, offset: 0.42 },
         { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) skewX(${g * 4}deg)`, opacity: 0 },
       ], o));
       anims.push(b.animate([
         { transform: `translate(${-dx}px, ${-dy}px) scale(${1 / sx}, ${1 / sy}) skewX(${-g * 4}deg)`, opacity: 0 },
-        { transform: `translate(${-dx * 0.5}px, ${-dy * 0.5 - 0.06 * b.offsetHeight}px) scale(${(1 + 1 / sx) / 2}, ${(1 + 1 / sy) / 2 * 0.82}) skewX(${-g * 12}deg)`, opacity: 0.3, offset: 0.58 },
+        { transform: `translate(${-dx * 0.5}px, ${-dy * 0.5 - 0.06 * hb}px) scale(${(1 + 1 / sx) / 2}, ${(1 + 1 / sy) / 2 * 0.82}) skewX(${-g * 12}deg)`, opacity: 0.3, offset: 0.58 },
         { transform: 'none', opacity: 1 },
       ], o));
     }
@@ -262,18 +280,18 @@ function barrido(el) {
 
   const medir = () => {
     // la palabra con cursiva mide distinto en cada estado: se reserva la mayor para que la linea no salte
-    for (const f of palabras) {
-      if (!f.it) continue;
-      f.el.style.minWidth = '';
-      const n0 = f.n;
-      poner(f, f.b - f.a);
-      const w1 = f.el.offsetWidth;
-      poner(f, 0);
-      const w0 = f.el.offsetWidth;
-      f.mw = Math.max(w0, w1) + 'px';
-      poner(f, n0 ?? f.b - f.a);
+    // Medir en dos pasadas para evitar recalcular la composición por cada palabra.
+    const cursivas = palabras.filter(f => f.it);
+    const antes = cursivas.map(f => f.n);
+    for (const f of cursivas) { f.el.style.minWidth = ''; poner(f,f.b - f.a); }
+    const anchos = cursivas.map(f => f.el.offsetWidth);
+    for (const f of cursivas) poner(f,0);
+    const normales = cursivas.map(f => f.el.offsetWidth);
+    cursivas.forEach((f,k) => {
+      f.mw = Math.max(normales[k],anchos[k]) + 'px';
+      poner(f, antes[k] ?? f.b - f.a);
       if (raf) f.el.style.minWidth = f.mw;
-    }
+    });
     for (const m of morfos) m.medir();
     if (grad) repartir(el, piezas());
   };
@@ -361,15 +379,51 @@ export function letras({ reduce }) {
     ...[...document.querySelectorAll('.panel-head .panel-title:not([data-propio]), .foot-title')].map(brillo),
     ...[...document.querySelectorAll('.ax-t, .ae-t, .scr.block .block-head h3')].map(barrido),
   ];
-  const medirTodo = () => items.forEach(i => i.medir());
-  medirTodo();
+  const cerca = i => !!i.el.closest('.scr.is-near') || !i.el.closest('.scr');
+  // Los cambios de alto durante la animación no alteran el ancho disponible.
+  // Medir fuera del observador evita que sus propias escrituras lo reactiven.
+  const cola = new Set();
+  const porElemento = new Map(items.map(i => [i.el, i]));
+  let turno = 0;
+  const medirUno = () => {
+    turno = 0;
+    for (const i of cola) {
+      cola.delete(i);
+      if (!cerca(i)) { i.ancho = 0; continue; }
+      i.medir();
+      break;
+    }
+    if (cola.size) turno = requestAnimationFrame(medirUno);
+  };
+  const programar = i => {
+    cola.add(i);
+    if (!turno) turno = requestAnimationFrame(medirUno);
+  };
+  const medirTodo = () => items.forEach(i => { if (cerca(i)) programar(i); });
   document.fonts?.ready.then(medirTodo);
   // las geometricas del morfo se piden aparte: hasta que llegan no se puede igualar su ancho al de la serif
-  if (document.fonts && document.querySelector('.mf')) {
-    Promise.allSettled(MORF.map(m => document.fonts.load(`${m.s || 'normal'} ${m.w} 40px ${m.f}`, 'loquesa'))).then(medirTodo);
+  const fuentes = document.getElementById('fuentes-morfo');
+  const palabra = document.querySelector('.mf');
+  if (fuentes && palabra) {
+    const io = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      fuentes.addEventListener('load', () => {
+        if (document.fonts) Promise.allSettled(MORF.map(m =>
+          document.fonts.load(`${m.s || 'normal'} ${m.w} 40px ${m.f}`, 'loquesa')
+        )).then(medirTodo);
+      }, {once:true});
+      fuentes.href = fuentes.dataset.href;
+    }, { rootMargin: '150% 0px' });
+    io.observe(palabra.closest('.scr') || palabra);
   }
   const ro = new ResizeObserver(es => {
-    for (const e of es) items.find(i => i.el === e.target)?.medir();
+    for (const e of es) {
+      const i = porElemento.get(e.target);
+      const ancho = Math.round(e.contentRect.width);
+      if (ancho && ancho !== i.ancho) programar(i);
+      i.ancho = ancho;
+    }
   });
   items.forEach(i => ro.observe(i.el));
 
@@ -386,16 +440,18 @@ export function letras({ reduce }) {
   const estado = new Map();
   const revisar = () => {
     for (const [s, its] of scr) {
-      const on = s.classList.contains('is-on');
+      const on = !document.hidden && s.classList.contains('is-on');
       if (estado.get(s) === on) continue;
       estado.set(s, on);
       for (const i of its) {
+        if (on && !i.ancho) programar(i);
         i.parar();
         if (on && !reduce.matches) { i.arrancar(!vistos.has(i)); vistos.add(i); }
         else if (on && i.morfar && !sinMov.matches) i.morfar();
       }
     }
   };
+  document.addEventListener('visibilitychange', revisar);
   const mo = new MutationObserver(revisar);
   for (const s of scr.keys()) mo.observe(s, { attributes: true, attributeFilter: ['class'] });
   revisar();

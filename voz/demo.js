@@ -39,7 +39,9 @@ function initOrb() {
   if (orb.classList.contains('ld-painted') || worker || !window.OffscreenCanvas || !window.Worker) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  canvas.width = canvas.height = Math.min(384, Math.round(shell.offsetWidth * devicePixelRatio));
+  const px = Math.min(384, Math.round(shell.offsetWidth * devicePixelRatio));
+  if (!px) return;
+  canvas.width = canvas.height = px;
   const w = worker = new Worker('/js/orbe-worker.js?v=voz3');
   w.onmessage = ({data})=>{
     if (!data.bitmap) return;
@@ -69,7 +71,7 @@ reduced.addEventListener('change',meterStart);
 
 // La textura original de Automatización es el gradiente de 16px de .scr-ov--fluted.
 // Se divide su propia capa, sobre el mismo vídeo, sin duplicar el fondo ni decodificarlo otra vez.
-let wall, band, resize, frame, settle, flipFrame;
+let wall, band, resize, settle, flipFrame;
 function flip(on) {
   if (!wall) return;
   if (wall.classList.contains('giro') === on) {
@@ -89,16 +91,10 @@ function flip(on) {
     });
   });
 }
-function fitWall() {
-  frame = 0;
-  if (!wall?.isConnected) return;
-  const a = wall.getBoundingClientRect(), b = root.getBoundingClientRect();
-  if (!a.width || !b.height) return;
-  const scale = wall.offsetWidth / a.width;
-  const y = Math.max(0,(b.top-a.top)*scale);
-  wall.style.setProperty('--top',y+'px');
-  wall.style.setProperty('--height',b.height*scale+'px');
-  const count = Math.ceil(wall.offsetWidth/16);
+// El muro ya conoce su posición. Aquí basta con el ancho del observador.
+function fitWall([{contentRect}]) {
+  if (!contentRect.width) return;
+  const count = Math.ceil(contentRect.width/16);
   if (band.children.length !== count) {
     const fragment = document.createDocumentFragment();
     for (let i=0; i<count; i++) {
@@ -108,9 +104,6 @@ function fitWall() {
     }
     band.replaceChildren(fragment);
   }
-}
-function measure() {
-  if (!frame) frame = requestAnimationFrame(fitWall);
 }
 function mountWall() {
   if (wall) return;
@@ -122,9 +115,8 @@ function mountWall() {
   band = document.createElement('span');
   band.className = 'voz-banda quieta';
   wall.append(band);
-  fitWall();
-  resize = new ResizeObserver(measure);
-  for (const node of [wall,root,...root.parentElement.children]) resize.observe(node);
+  resize = new ResizeObserver(fitWall);
+  resize.observe(wall);
   flip(visible);
   ready.disconnect();
 }
@@ -255,13 +247,23 @@ async function startCall() {
 // El deck marca la pantalla que ocupa el centro, incluso al entrar por enlace.
 function sync() {
   const on = root.classList.contains('is-on');
+  if (visible === on) return;
   visible = on;
   panel.classList.toggle('voz-visible', on);
   if (!on) { consent.close(); stop(); }
   else initOrb();
   mountWall();
   flip(on);
-  if (on && wall) measure();
+
+}
+// Preparar el único fotograma del orbe antes del giro, nunca al cargar la portada.
+if (window.IntersectionObserver) {
+  const prep = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    prep.disconnect();
+    initOrb();
+  }, { rootMargin: '100% 0px' });
+  prep.observe(root);
 }
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
 sync();

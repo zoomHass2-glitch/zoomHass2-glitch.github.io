@@ -31,10 +31,10 @@ export function colocar(fig) {
   const poner = () => {
     const s = fig.clientWidth / RENDER.w;
     if (!s) return;
-    for (const el of scrs) el.style.transform = homografia(el.offsetWidth, el.offsetHeight, QUADS[el.dataset.q], s);
+    const matrices = scrs.map(el => homografia(el.offsetWidth, el.offsetHeight, QUADS[el.dataset.q], s));
+    scrs.forEach((el, i) => { el.style.transform = matrices[i]; });
   };
   new ResizeObserver(poner).observe(fig);
-  poner();
 }
 
 /* Movimiento de los telefonos: solo el del scroll. Al desplazar la pagina cada telefono se queda un poco
@@ -51,8 +51,9 @@ export function mover(fig, reduce) {
     const r = fig.getBoundingClientRect();
     // posicion de la figura respecto al centro de la ventana: -1 arriba del todo, 1 abajo del todo
     const d = Math.max(-1.2, Math.min(1.2, (r.top + r.height / 2 - innerHeight / 2) / innerHeight));
+    const alto = fig.offsetHeight;
     for (const s of st) {
-      const y = d * s.par * fig.offsetHeight;
+      const y = d * s.par * alto;
       s.el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
       if (s.sombra) s.sombra.style.transform = `translate3d(0, ${(y * 0.7).toFixed(1)}px, 0)`;
     }

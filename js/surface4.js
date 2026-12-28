@@ -256,13 +256,13 @@ export function surface4(head, reduce) {
   // Un fetch abierto al irse de la pagina impide guardarla en la cache de ida y vuelta (al volver con Atras se
   // recargaba entera, con la carga y el scroll arriba): al irse se cancelan y al volver se piden los que falten
   let corte = new AbortController();
-  const cargar = i => (imgs[i] ? Promise.resolve() : fetch(`assets/img/s4/f${String(i).padStart(2, '0')}.webp`, { priority: 'high', signal: corte.signal })
+  const cargar = i => (imgs[i] ? Promise.resolve() : fetch(`assets/img/s4/f${String(i).padStart(2, '0')}.webp`, { priority: vista || !i ? 'high' : 'auto', signal: corte.signal })
     .then(r => (r.ok ? r.blob() : null)).then(b => { if (b && !imgs[i]) { imgs[i] = b; listos++; if (vista) prepararMapas(centroB); } }, () => {}));
   addEventListener('pagehide', () => corte.abort());
   addEventListener('pageshow', e => {
     if (!e.persisted) return;
     corte = new AbortController();
-    if (precargado) cola.forEach(i => cargar(i).then(() => { if (vista) poner(true); }));
+    if (precargado) { precargado = false; precargar(); }
   });
   // de grueso a fino: la pose y el final, luego la mitad, los cuartos, los octavos... Asi, aunque falten
   // fotogramas, el mas cercano cargado nunca esta lejos y la animacion no salta de golpe. Cuatro a la vez.
@@ -271,15 +271,28 @@ export function surface4(head, reduce) {
     for (let k = Math.round(paso / 2); k < N; k += paso) if (!cola.includes(k)) cola.push(k);
   }
   for (let k = 0; k < N; k++) if (!cola.includes(k)) cola.push(k);
-  let precargado = false;
+  let precargado = false, descargado = false;
   const precargar = async () => {
     if (precargado) return;
     precargado = true;
     await Promise.all(cola.slice(0, 2).map(cargar));
     poner(true);
-    // el resto, todos pedidos a la vez (HTTP/2 los lleva por una sola conexion), en el orden de grueso a fino
-    await Promise.all(cola.slice(2).map(i => cargar(i).then(() => { if (vista) poner(true); })));
-    prepararBaja();
+    // Mantener el orden de aproximación sin ocupar la red con sesenta peticiones a la vez.
+    const signal = corte.signal;
+    let next = 2, redraw = 0;
+    const recibir = async () => {
+      while (!signal.aborted && next < cola.length) {
+        await cargar(cola[next++]);
+        if (vista && !redraw) redraw = requestAnimationFrame(() => {
+          redraw = 0;
+          if (vista) poner(true);
+        });
+      }
+    };
+    await Promise.all(Array.from({length: 6}, recibir));
+    if (signal.aborted) return;
+    descargado = true;
+    if (vista) prepararBaja();
   };
 
   const medir = () => {
@@ -328,19 +341,20 @@ export function surface4(head, reduce) {
   // fotogramas ya pasados mientras el dibujo se quedaba atras y la maqueta seguia al scroll (se desfasaban)
   const RB = 8, MAXD = 2, bmp = new Array(N), pidiendoB = new Set();
   let centroB = 0, quiere = -1;
+  const fallidos = new Set();
   const siguiente = () => {
-    if (typeof createImageBitmap !== 'function') return;
+    if (!vista || document.hidden || typeof createImageBitmap !== 'function') return;
     while (pidiendoB.size < MAXD) {
       let i = -1;
-      for (let d = 0; d <= RB && i < 0; d++) for (const k of [centroB + d, centroB - d]) if (k >= 0 && k < N && !bmp[k] && imgs[k] && !pidiendoB.has(k)) { i = k; break; }
+      for (let d = 0; d <= RB && i < 0; d++) for (const k of [centroB + d, centroB - d]) if (k >= 0 && k < N && !bmp[k] && imgs[k] && !pidiendoB.has(k) && !fallidos.has(k)) { i = k; break; }
       if (i < 0) return;
       pidiendoB.add(i);
       createImageBitmap(imgs[i]).then(b => {
-        if (Math.abs(i - centroB) > RB + 4) { b.close(); return; }
+        if (!vista || document.hidden || Math.abs(i - centroB) > RB + 4) { b.close(); return; }
         bmp[i] = b;
         // se repinta si este queda mas cerca del pedido que el que hay dibujado
         if (vista && (fPintado < 0 || Math.abs(i - quiere) < Math.abs(fPintado - quiere) || (i === fPintado && pintadoBaja))) poner(true);
-      }, () => {}).finally(() => { pidiendoB.delete(i); siguiente(); });
+      }, () => { fallidos.add(i); }).finally(() => { pidiendoB.delete(i); siguiente(); });
     }
   };
   // copia pequena (640 px de ancho, unos 0,9 MB cada una) de los 60 fotogramas, decodificada una vez tras la carga:
@@ -351,6 +365,7 @@ export function surface4(head, reduce) {
     if (conBaja || typeof createImageBitmap !== 'function') return;
     conBaja = true;
     for (const k of cola) {
+      if (!vista || document.hidden) { conBaja = false; return; }
       if (!imgs[k]) await cargar(k);
       if (!imgs[k] || baja[k]) continue;
       try { baja[k] = await createImageBitmap(imgs[k], { resizeWidth: 640, resizeQuality: 'medium' }); } catch (e) { continue; }
@@ -438,41 +453,7 @@ export function surface4(head, reduce) {
     caja.style.transform = homografia(pw / 2, PH / 2, q);
   }
 
-  /* scroll suave solo dentro de la zona: la rueda se acumula en un objetivo y la tira lo sigue con una
-     interpolacion por fotograma; fuera de la zona la rueda vuelve a ser la del navegador y la del deck */
-  // la interpolacion va por tiempo, no por fotograma: con 0,14 por fotograma, a 20 fps tardaba tres veces mas en
-  // llegar que a 60 y se sentia pegajosa. Constante de 110 ms (lo mismo que 0,14 por fotograma a 60 fps)
-  let objetivo = null, rafS = 0, tS = 0;
-  const dentro = y => y >= head.offsetTop - 1 && y <= head.offsetTop + zonaLarga() + 1;
-  const parar = () => { if (rafS) cancelAnimationFrame(rafS); rafS = 0; objetivo = null; tS = 0; };
-  const paso = now => {
-    const y = tira.scrollTop, d = objetivo - y;
-    if (Math.abs(d) < 0.6) { tira.scrollTop = objetivo; objetivo = null; rafS = 0; tS = 0; return; }
-    const dt = tS ? Math.min(100, now - tS) : 16.7;
-    tS = now;
-    tira.scrollTop = y + d * (1 - Math.exp(-dt / 110));
-    rafS = requestAnimationFrame(paso);
-  };
-  addEventListener('wheel', e => {
-    // una rueda que no se gestiona aqui cancela el objetivo pendiente: si no, la interpolacion tiraria de
-    // vuelta contra el scroll nativo y la pagina quedaria clavada
-    // la rueda sobre el menu lateral es del menu (js/menu.js): mueve su tira, no la pagina
-    if (e.target.closest?.('.menu-lado')) return;
-    if (reduce.matches || e.ctrlKey || e.metaKey || !tira || !tira.classList.contains('is-on')) { parar(); return; }
-    // un objetivo pendiente que ya salio de la zona se abandona y decide la posicion real: si no, la
-    // interpolacion seguiria tirando hacia el y pelearia con la rueda nativa
-    let desde = objetivo ?? tira.scrollTop;
-    if (!dentro(desde)) { parar(); desde = tira.scrollTop; }
-    if (!dentro(desde)) return;
-    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    objetivo = Math.max(0, Math.min(tira.scrollHeight - tira.clientHeight, desde + dy));
-    if (!rafS) rafS = requestAnimationFrame(paso);
-  }, { capture: true, passive: false });
-  // cualquier otro desplazamiento (teclado, barra, tactil, el deck) cancela el objetivo pendiente
-  for (const ev of ['keydown', 'touchstart', 'pointerdown']) addEventListener(ev, parar, { passive: true });
-
+  // La animación observa la posición real de la tira. El navegador desplaza sin esperar a JavaScript.
   let vista = false, tapa = false;
   // a pantalla completa (la maqueta ya ocupa toda la ventana T y la escena sigue fija arriba) el logo y el contador de la web se
   // apartan para no tapar la barra de menus ni el reloj de la maqueta
@@ -483,17 +464,36 @@ export function surface4(head, reduce) {
   }
   // un repintado por fotograma de pantalla como mucho: en un televisor el scroll dispara mas eventos de los que pinta
   let rafP = 0;
-  tira?.addEventListener('scroll', () => { if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; if (vista) poner(); tapar(); }); }, { passive: true });
-  new IntersectionObserver(([e]) => {
-    vista = e.isIntersecting;
+  tira?.addEventListener('scroll', () => { if (vista && !rafP) rafP = requestAnimationFrame(() => { rafP = 0; if (vista) poner(); tapar(); }); }, { passive: true });
+  // Conservar los WebP comprimidos y liberar mapas de bits al dejar atrás la escena.
+  let cerca = false, liberar;
+  const actualizarVista = () => {
+    vista = cerca && !document.hidden;
     rep.visible(vista);
-    if (vista) { precargar(); poner(true); }
+    clearTimeout(liberar);
+    if (vista) {
+      precargar();
+      if (descargado) prepararBaja();
+      poner(true);
+    } else {
+      liberar = setTimeout(() => {
+        for (const lista of [bmp, baja]) {
+          for (const b of lista) b?.close();
+          lista.fill(null);
+        }
+        fallidos.clear();
+        conBaja = false;
+        fPintado = -2;
+      }, 2000);
+    }
     tapar();
-  }, { root: raizScroll(head), rootMargin: '50% 0px' }).observe(head);
-  // los 60 fotogramas pesan 1,1 MB: se piden en cuanto se va la pantalla de carga (no compiten con ella),
-  // todos a la vez y con prioridad alta. Esperarlos a tres pantallas no bastaba: bajando rapido se veia el Surface con huecos
-  alAcercarse(head, () => Promise.all([precargar(), rep.cargar()]), 3);
-  (window.__carga || Promise.resolve()).then(() => precargar());
+  };
+  document.addEventListener('visibilitychange', actualizarVista);
+  new IntersectionObserver(([e]) => {
+    cerca = e.isIntersecting;
+    actualizarVista();
+  }, { root: raizScroll(head), rootMargin: '20% 0px' }).observe(head);
+  alAcercarse(head, () => Promise.all([precargar(), rep.cargar()]), 1);
   new ResizeObserver(() => { medir(); poner(true); }).observe(st);
   medir();
 }

@@ -240,6 +240,7 @@ function portadaYa({ reduce }) {
     const was = visible;
     visible = e.intersectionRatio > 0;
     if (!visible || was) return;
+    if (hv?.dataset.diferir && !hv.dataset.vez && !hv.ended) hv.play().catch(() => {});
     // al cargar en otra pantalla la portada estaba oculta y se midio con 0 x 0: se mide de nuevo al verla
     measure();
     if (done) return place(performance.now());

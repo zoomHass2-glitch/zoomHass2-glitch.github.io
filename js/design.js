@@ -5,7 +5,7 @@ import { DRIBBBLE } from './data.js';
 import { usar, demoVideo } from './demo-video.js';
 import { tituloDiseno } from './titulos.js';
 import { arcoGaleria } from './arco.js';
-import { alAcercarse, esperaMedia } from './cerca.js';
+import { alAcercarse, esperaMedia, preparar } from './cerca.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 import { reduce, soloMov } from './quieto.js';
@@ -597,7 +597,7 @@ const identidades = async root => {
   // en la galeria curva la pieza central llega a unos 600 px: 1000 de ancho, 1600 en pantallas de alta densidad
   const ids = DRIBBBLE.filter(d => d.cat === 'identidad').map(d => ({ img: d.img.replace(/resize=\d+x\d+/, devicePixelRatio > 1.4 ? 'resize=1600x1200' : 'resize=1000x750'), alt: d.title.split(/ [-:|] | for /)[0] }));
   // sin grafica real (se sabe en un hilo aparte, window.__glSoftP) va el muro de columnas
-  const soft = await (window.__glSoftP || false);
+  const soft = await window.detectarGrafica();
   if (soft || !arcoGaleria(wall, ids)) muroPiezas(wall, 'identidad');
 };
 
@@ -613,20 +613,20 @@ function aiVideo(win, datos) {
 
 export function init(panel) {
   const win = panel.querySelector('[data-ai]');
-  const grab = usar('ventana21');
-  const ai = grab ? aiVideo(win, grab) : aiWindow(win);
-  brandBoard(panel.querySelector('.brand-board'));
-  if (panel.querySelector('.process')) process(panel);
-  identidades(panel);
+  let ai, active = true;
+  preparar(win, () => {
+    const grab = usar('ventana21');
+    ai = grab ? aiVideo(win, grab) : aiWindow(win);
+    if (!active) ai.hide();
+  });
+  preparar(panel.querySelector('.brand-board'), brandBoard);
+  preparar(panel.querySelector('.process'), () => process(panel));
+  preparar(panel.querySelector('.id-wall'), () => identidades(panel));
   tituloDiseno(panel.querySelector('.panel-head .panel-title'));
-  // Animacion creativa (20 MB, con controles): a una pantalla (mas el adelanto por velocidad de la cola) se
-  // precarga lo bastante para que el play arranque sin esperar; el navegador baja un colchon, no el archivo.
-  // A 2,5 pantallas empezaba nada mas entrar y acaparaba la conexion que necesitaban los fotogramas del Surface.
-  // Con ahorro de datos, nada.
-  const anim = panel.querySelector('.anim-video');
-  if (anim && !navigator.connection?.saveData) alAcercarse(anim, () => { anim.preload = 'auto'; anim.load(); return esperaMedia(anim, 'canplay'); }, 1);
+  preparar(panel.querySelector('.anim-video'), v => { v.poster = v.dataset.poster; });
+  // El reproductor con controles conserva preload="none" hasta que se pulse reproducir.
   return {
-    show: () => ai.show(),
-    hide: () => ai.hide(),
+    show() { active = true; ai?.show(); },
+    hide() { active = false; ai?.hide(); },
   };
 }

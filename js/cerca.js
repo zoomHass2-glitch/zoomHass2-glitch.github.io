@@ -3,7 +3,7 @@
 // primero no comparta la conexion con otras diez.
 // - Urgente: a menos de `pantallas` alturas de la vista. Arranca ya (hasta URG a la vez).
 // - Fondo: cuando no hay nada urgente, la cola sigue con lo mas cercano (FONDO a la vez), sin descargar toda la web.
-//   Reserva dos pantallas en dispositivos modestos, cuatro en los demás.
+//   Se anticipa a la siguiente pantalla cuando hay desplazamiento.
 // - Durante la pantalla de carga, lo que se ve al entrar retiene la carga y lo de las 2 pantallas
 //   siguientes la alarga como extra (window.__cargaTarea en js/carga.js). El fondo no empieza hasta que
 //   terminan la carga y el evento load.
@@ -18,8 +18,7 @@ export function raizScroll(el) {
 
 const cx = navigator.connection || {};
 const justa = () => !!cx.saveData || /2g|3g/.test(cx.effectiveType || '');
-const modesto = justa() || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
-const URG = modesto ? 2 : 3, FONDO = 1;
+const URG = justa() ? 2 : 3, FONDO = 1;
 const pend = [];
 let activos = 0, enCarga = !!window.__carga, prog = 0;
 // el fondo espera a la pantalla de carga y tambien al evento load: la carga puede irse por su tope antes de
@@ -29,15 +28,22 @@ const cargada = new Promise(r => (document.readyState === 'complete' ? r() : add
 Promise.all([window.__carga, cargada]).then(() => { enCarga = false; pedir(); });
 
 // rectangulo de un elemento, de una lista (union) o de una funcion
+const rect = el => {
+  const s = el.closest?.('.scr') || el;
+  if (s._inicio === undefined) return s.getBoundingClientRect();
+  const top = s._inicio - yActual;
+  return { top, bottom: top + s._alto };
+};
+let yActual = 0;
 const caja = el => {
   if (typeof el === 'function') return el();
   if (Array.isArray(el)) {
-    const r = el.map(e => (e.closest?.('.scr') || e).getBoundingClientRect());
+    const r = el.map(rect);
     return { top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom)) };
   }
   // se mide la pantalla que lo contiene: un elemento dentro de una pantalla lejana (content-visibility)
   // obligaria a maquetar contenido que el navegador se esta saltando
-  return (el.closest?.('.scr') || el).getBoundingClientRect();
+  return rect(el);
 };
 // distancia a la vista en pantallas (0 si se ve)
 const distancia = it => {
@@ -51,18 +57,33 @@ const distancia = it => {
 
 // espera a que un video (o imagen) tenga lo suficiente para verse, con un tope
 export function esperaMedia(m, ev = 'canplaythrough', tope = 15000) {
-  return new Promise(r => {
-    if (!m) return r();
-    if (m.tagName === 'IMG') { if (m.complete && m.naturalWidth) return r(); m.addEventListener('load', r, { once: true }); m.addEventListener('error', r, { once: true }); }
-    else {
-      const nivel = { loadedmetadata: 1, loadeddata: 2, canplay: 3, canplaythrough: 4 }[ev] || 4;
-      if (m.readyState >= nivel) return r();
-      m.addEventListener(ev, r, { once: true });
-      m.addEventListener('error', r, { once: true });
-    }
-    setTimeout(r, tope);
+  const nivel = { loadedmetadata: 1, loadeddata: 2, canplay: 3, canplaythrough: 4 }[ev] || 4;
+  if (!m || m.error || (m.tagName === 'IMG' ? m.complete : m.readyState >= nivel)) return Promise.resolve();
+  return new Promise(resolve => {
+    const fin = () => {
+      clearTimeout(timer);
+      m.removeEventListener(ev, fin);
+      m.removeEventListener('error', fin);
+      resolve();
+    };
+    const timer = setTimeout(fin, tope);
+    m.addEventListener(ev, fin);
+    m.addEventListener('error', fin);
   });
 }
+
+// La construcción de un bloque pesado no debe ocupar un turno de descarga.
+export function preparar(el, fn, margen = 90) {
+  if (!el) return;
+  const objetivo = el.closest('.scr') || el;
+  const io = new IntersectionObserver(entries => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    fn(el);
+  }, { root: raizScroll(objetivo), rootMargin: Math.round(innerHeight * margen / 100) + 'px 0px' });
+  io.observe(objetivo);
+}
+
 
 const lanzar = it => {
   it.ok = true;
@@ -71,8 +92,10 @@ const lanzar = it => {
   let p;
   try { p = it.fn(); } catch (e) { console.error(e); }
   if (!p || !p.then) p = new Promise(r => setTimeout(r, 1200));
-  const fin = () => { activos--; pedir(); };
-  Promise.race([p, new Promise(r => setTimeout(r, 20000))]).then(fin, fin);
+  let done = false;
+  const fin = () => { if (done) return; done = true; clearTimeout(timer); activos--; pedir(); };
+  const timer = setTimeout(fin, 20000);
+  p.then(fin, fin);
   if (enCarga && it.d <= 2.5) window.__cargaTarea?.(p, it.d > 0.05);
 };
 
@@ -81,27 +104,33 @@ function pedir() {
   if (prog2) return;
   prog2 = requestAnimationFrame(() => {
     prog2 = 0;
-    if (!pend.length) return;
-    for (const it of pend) it.d = distancia(it);
+    if (!pend.length || document.hidden || activos >= URG) return;
+    // Un único cálculo por pantalla aunque contenga varias imágenes o vídeos.
+    yActual = document.querySelector('.tira-unica')?.scrollTop || 0;
+    const medidas = new Map();
+    for (const it of pend) {
+      const el = it.el.closest?.('.scr') || it.el;
+      if (!medidas.has(el)) medidas.set(el, distancia(it));
+      it.d = medidas.get(el);
+    }
     pend.sort((a, b) => a.d - b.d);
     const extra = enCarga ? 0 : anticipo();
     for (const it of [...pend]) {
-      const urgente = it.d <= (modesto ? Math.min(1.25, it.pantallas) + Math.min(1,extra) : it.pantallas + extra);
+      const urgente = it.d <= (enCarga ? 0.02 : Math.min(1, it.pantallas) + extra);
       if (urgente && activos < URG) { lanzar(it); continue; }
       if (enCarga || activos >= FONDO) break;
-      if (it.d > (modesto ? 2 : 4)) break;
+      if (it.d > (justa() ? 1 : 1.5)) break;
       lanzar(it);
     }
   });
 }
-// Velocidad de desplazamiento en pantallas por segundo. La distancia urgente crece con ella: lo que vas a
-// alcanzar en los proximos 2,5 s se pide ya. A 3 pantallas por segundo, `pantallas` (2,5) daba menos de un
-// segundo de margen y un video entraba en vista sin el colchon para reproducirse seguido.
+// Acotar el adelanto incluso al saltar por ancla y no mezclar el scroll de paneles internos.
+document.addEventListener('visibilitychange', pedir);
 let vel = 0, yAnt = null, tAnt = 0;
-const ADELANTO = 2.5, ADELANTO_MAX = 10;
+const ADELANTO = .5, ADELANTO_MAX = 1;
 const medirVel = e => {
   const t = e.target === document ? document.scrollingElement : e.target;
-  if (!t || typeof t.scrollTop !== 'number') return;
+  if (!t || (t !== document.scrollingElement && !t.classList?.contains('tira'))) return;
   const ahora = performance.now(), y = t.scrollTop;
   if (yAnt !== null && ahora > tAnt) {
     const v = Math.abs(y - yAnt) / innerHeight / ((ahora - tAnt) / 1000);

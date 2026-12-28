@@ -120,50 +120,17 @@ export function deck({ bg, reduce, ensure }) {
   const bar = document.querySelector('.progress');
 
   /* ---------- encajar cada bloque en la pantalla ---------- */
-  // Cada encaje cuesta hasta 17 maquetas de la tira entera (unos 66 ms cada una en este portatil): se
-  // recuerda para que ventana se encajo cada pantalla y no se repite salvo que cambie la ventana o el
-  // contenido (forzar, desde el ResizeObserver)
-  // por pasos (generador): cada paso es una prueba de zoom, es decir, una maqueta. fit() los hace seguidos;
-  // el encaje previo en tiempo muerto los reparte y cede el hilo entre uno y otro (js: siguiente)
-  function* fitPasos(s, forzar = false) {
+  // En el modo por secciones se calcula la pantalla antes de la transición.
+  function fit(s, forzar = false) {
     const w = s.querySelector(':scope > .scr-in');
     if (!w) return;
-    // se parte de la escala de la web (--k: mayor que 1 en ventanas grandes o con el zoom del navegador
-    // por debajo del 100 %) y se reduce si el bloque no cabe a lo alto
-    // la portada mide siempre 100svh / --kh: no cambia cuando la barra del movil aparece y desaparece
     const { K, clave } = escala();
     if (!forzar && s.dataset.fit === clave) return;
     s.dataset.fit = clave;
-    // el cambio de tamano que provoca el propio encaje no debe volver a lanzarlo
     w._roH = undefined;
-    // mientras se mide, la pantalla se aisla (su alto ya es fijo: sin is-alta mide 100svh) para que cada
-    // prueba de zoom rehaga solo su maqueta y no la de toda la tira
-    // una pantalla lejana (content-visibility: hidden) se deja pintar solo durante la medida
-    s.style.contain = 'size layout';
-    // data-pegar: la pantalla mide lo que su contenido; se encaja en el 74 % de la ventana (en escritorio)
-    // para que la pantalla siguiente asome debajo
-    if (s.hasAttribute('data-pegar')) s.style.height = Math.round(innerHeight * (innerWidth > 760 ? 0.74 : 1)) + 'px';
-    // data-corto: mide lo que su contenido; se encaja como una pantalla entera
-    else if (s.hasAttribute('data-corto')) s.style.height = innerHeight + 'px';
-    if (!s.classList.contains('is-near')) s.style.contentVisibility = 'visible';
-    try { yield* encaja(s, w, K); } finally {
-      s.style.contain = '';
-      s.style.height = '';
-      // lejos, la pantalla reserva este alto (el que recuerda el navegador puede ser de una maqueta anterior
-      // y, en movil, donde las pantallas miden lo que su contenido, la tira saltaba al acercarse)
-      // (la reserva es del contenido: el relleno de la pantalla se suma aparte)
-      const cs = getComputedStyle(s);
-      s.style.containIntrinsicBlockSize = Math.max(0, s.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth)) + 'px';
-      s.style.contentVisibility = '';
-    }
+    const g = encaja(s, w, K);
+    while (!g.next().done);
   }
-  // encaje a medias del encaje previo (abajo): si hace falta ya esa pantalla, se termina el que va por la
-  // mitad (empezar otro no haria nada: la pantalla ya lleva su clave)
-  let aMedias = null;
-  const fit = (s, forzar = false) => {
-    if (aMedias?.s === s) { const g = aMedias.g; aMedias = null; while (!g.next().done); if (!forzar) return; }
-    const g = fitPasos(s, forzar); while (!g.next().done);
-  };
   function* encaja(s, w, K) {
     s.style.paddingInline = '';
     s.classList.remove('is-alta');
@@ -175,13 +142,13 @@ export function deck({ bg, reduce, ensure }) {
       const min = K * (innerWidth < 761 ? 0.85 : 0.66);
       // algunas medidas dependen del viewport y no escalan con el zoom: se ajusta en varias pasadas
       let z = K;
-      for (let k = 0; k < 4; k++) {
-        const h = w.getBoundingClientRect().height;
+      for (let k = 0; k < 3; k++) {
+        const h = k ? w.getBoundingClientRect().height : h0;
         if (h <= avail + 1) break;
         z = Math.max(min, z * (avail / h) * 0.995);
         w.style.zoom = z.toFixed(3);
-        if (z === min) break;
         yield;
+        if (z === min) break;
       }
       // al encoger puede cambiar la maqueta (una rejilla que gana columnas) y sobrar mucho alto:
       // se busca el mayor zoom entre el hallado y K que siga cabiendo. Solo si sobra de verdad (mas del 6 %):
@@ -189,9 +156,9 @@ export function deck({ bg, reduce, ensure }) {
       // busqueda, que eran la mayor parte de los tirones al desplazar, no cambiaban nada a la vista
       const hz = w.getBoundingClientRect().height;
       const cabe = () => w.getBoundingClientRect().height <= avail + 1;
-      if (hz <= avail + 1 && hz < avail * 0.94 && z < K * 0.98) {
+      if (hz <= avail + 1 && hz < avail * 0.90 && z < K * 0.98) {
         let lo = z, hi = K;
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 3; k++) {
           const mid = (lo + hi) / 2;
           w.style.zoom = mid.toFixed(3);
           if (cabe()) lo = mid; else hi = mid;
@@ -218,7 +185,7 @@ export function deck({ bg, reduce, ensure }) {
     };
     if (ok(top)) return;
     let lo = K, hi = top;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 3; k++) {
       const mid = (lo + hi) / 2;
       if (ok(mid)) lo = mid; else hi = mid;
       yield;
@@ -244,18 +211,83 @@ export function deck({ bg, reduce, ensure }) {
       if (unica && vivo && !s.classList.contains('is-near')) nuevas.push(s);
       s.classList.toggle('is-near', Math.abs(i - cur) <= 1 || vivo);
       s.classList.toggle('is-on', i === cur);
-      s.inert = !vivo;
-      s.setAttribute('aria-hidden', String(!vivo));
+      if (s.inert === vivo) s.inert = !vivo;
+      if (s.getAttribute('aria-hidden') !== String(!vivo)) s.setAttribute('aria-hidden', String(!vivo));
     });
     for (const t of tiras) {
       t.classList.toggle('is-on', t === tOn);
       t.classList.toggle('is-near', t.miembros.some(m => m.classList.contains('is-near')));
     }
     // la que vuelve a pintarse se encaja de nuevo (con la ventana cambiada mientras dormia)
-    nuevas.forEach(s => fit(s));
+    for (const s of nuevas) solicitar(s);
+    if (unica) programar();
   };
   const vivas = () => (unica ? screens.filter((s, i) => vive(i)) : enTira(screens[cur]) ? caja(screens[cur]).miembros : [screens[cur]]);
-  const encajar = () => vivas().forEach(s => fit(s));
+  // Agrupar los avisos del ResizeObserver y medir fuera de los eventos de entrada.
+  // Una maqueta por turno, primero lo que ocupa el centro. Al saltar, cancelar las lejanas.
+  const pendientes = new Map();
+  let turno = 0;
+  // En la tira continua se lee el tamaño actual una sola vez. El navegador
+  // compone el nuevo zoom entre fotogramas. Nunca se prueban varios zooms
+  // seguidos ni se desmonta la pantalla para medirla.
+  const ajustar = (s, forzar) => {
+    const w = s.querySelector(':scope > .scr-in');
+    if (!w) return;
+    const { K, clave } = escala();
+    if (!forzar && s.dataset.fit === clave) return;
+    const cs = getComputedStyle(s);
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const disponible = (s.hasAttribute('data-pegar') && innerWidth > 760 ? innerHeight * .74 : innerHeight) - pad;
+    const h = w.getBoundingClientRect().height;
+    if (!h || disponible <= 0) return;
+    const actual = parseFloat(w.style.zoom) || 1;
+    const min = K * (innerWidth < 761 ? .85 : .66);
+    const crece = innerWidth >= 1061 && !s.matches('.foot, [data-corto], [data-grow="no"]');
+    const max = K * (crece ? 1.3 : 1);
+    let z = Math.max(min, Math.min(max, actual * disponible / h));
+    if (z > K && z < K * 1.03) z = K;
+    if (Math.abs(z - actual) < .008) z = actual;
+    s.dataset.fit = clave;
+    if (z !== actual) {
+      w.style.zoom = z.toFixed(3);
+      const gut = Math.min(48, Math.max(16, innerWidth * .04));
+      s.style.paddingInline = z > K ? Math.round(Math.max(gut * K, (innerWidth - 1360 * z) / 2)) + 'px' : '';
+      w._roH = undefined;
+    }
+    // El alto natural evita recortes si al cambiar el zoom se parte una línea.
+    if (!s.matches('[data-pegar],[data-corto],[data-zona],[data-est]')) {
+      if (!s.style.containIntrinsicBlockSize) s.style.containIntrinsicBlockSize = disponible + 'px';
+      s.classList.add('is-alta');
+    }
+  };
+  const programar = () => {
+    if (!turno && pendientes.size && !document.hidden) turno = requestAnimationFrame(procesar);
+  };
+  const solicitar = (s, forzar = false) => {
+    if (!s || s === hero) return;
+    if (!unica) return fit(s, forzar);
+    pendientes.set(s, forzar || pendientes.get(s) || false);
+    programar();
+  };
+  const procesar = () => {
+    turno = 0;
+    let siguiente, distancia = Infinity;
+    for (const [s,forzar] of pendientes) {
+      const d = Math.abs(screens.indexOf(s) - cur);
+      if (d > RADIO) {
+        pendientes.delete(s);
+        if (forzar) delete s.dataset.fit;
+      } else if (d < distancia) { distancia = d; siguiente = s; }
+    }
+    if (!siguiente) return;
+    const forzar = pendientes.get(siguiente);
+    pendientes.delete(siguiente);
+    ajustar(siguiente, forzar);
+    programar();
+  };
+  document.addEventListener('visibilitychange', programar);
+  document.addEventListener('visibilitychange', programar);
+  const encajar = () => vivas().forEach(s => solicitar(s));
   const label = () => {
     if (bar) bar.style.setProperty('--p', (cur / (n - 1)).toFixed(4));
     root.dataset.area = area[cur] || 'inicio';
@@ -427,7 +459,8 @@ export function deck({ bg, reduce, ensure }) {
   const canScroll = (e, d) => (d > 0 ? e.scrollTop + e.clientHeight < e.scrollHeight - 1 : e.scrollTop > 1);
 
   let acc = 0, lastWheel = 0, needGap = false;
-  addEventListener('wheel', e => {
+  // La tira continua usa desplazamiento nativo, sin bloquear el compositor.
+  if (!unica) addEventListener('wheel', e => {
     if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const s = screens[cur];
     const sc = scroller(e.target, s);
@@ -465,11 +498,11 @@ export function deck({ bg, reduce, ensure }) {
   }, { passive: false });
 
   let t0 = null;
-  addEventListener('touchstart', e => {
+  if (!unica) addEventListener('touchstart', e => {
     const s = screens[cur], sc = scroller(e.target, s) || (enTira(s) ? caja(s) : null);
     t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: !sc || sc.scrollTop <= 1, bottom: !sc || !canScroll(sc, 1) };
   }, { passive: true });
-  addEventListener('touchend', e => {
+  if (!unica) addEventListener('touchend', e => {
     if (!t0) return;
     const dy = t0.y - e.changedTouches[0].clientY, dx = t0.x - e.changedTouches[0].clientX;
     const st = t0;
@@ -503,8 +536,13 @@ export function deck({ bg, reduce, ensure }) {
     if (busy || caja(screens[cur]) !== t) return;
     const ms = t.miembros;
     const y = t.scrollTop + t.clientHeight * 0.5;
-    let k = ms.length - 1;
-    while (k > 0 && ms[k].offsetTop > y) k--;
+    // Las pantallas están ordenadas. Buscar la que ocupa el centro sin medirlas todas.
+    let k = 0, hi = ms.length;
+    while (k + 1 < hi) {
+      const mid = (k + hi) >> 1;
+      if ((ms[mid]._inicio ?? ms[mid].offsetTop) <= y) k = mid;
+      else hi = mid;
+    }
     const i = screens.indexOf(ms[k]);
     if (i === cur) return;
     const prev = cur;
@@ -596,7 +634,7 @@ export function deck({ bg, reduce, ensure }) {
     const h = Math.round(e.contentRect.height), antes = w._roH;
     w._roH = h;
     if (antes === undefined || Math.abs(h - antes) < 3 || !s.classList.contains('is-near')) return;
-    fit(s, true);
+    solicitar(s, true);
   }));
   const watch = () => {
     ro.disconnect();
@@ -621,81 +659,26 @@ export function deck({ bg, reduce, ensure }) {
     if (unica && area[1]) ensure(area[1]);
   }
 
-  // Encaje previo: tras la carga, en tiempo muerto, una pantalla cada vez y empezando por las mas
-  // cercanas, para que al llegar a cualquiera ya este encajada.
-  // Mientras se desplaza la tira tambien avanza, pero solo con las que estan por llegar (hasta 3 pantallas
-  // mas alla de las vivas) y de paso en paso (una maqueta de esa pantalla), cediendo el hilo entre uno y
-  // otro: si no, la pantalla llegaba sin encajar y setNear la encajaba entera dentro del evento de scroll
-  // (con la CPU de un televisor, de 0,25 a 0,45 s de tiron)
+  // Recordar el alto ya calculado para que la barra no salte al ocultar
+  // secciones lejanas. Las medidas del observador no fuerzan una maqueta.
   if (unica) {
-    let ultimoScroll = 0, pendiente = 0, activo = false;
-    const ocioso = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 200));
-    const siguiente = () => {
-      pendiente = 0;
-      const prisa = performance.now() - ultimoScroll < 600;
-      const { clave } = escala();
-      const falta = screens.filter((s, i) => s !== hero && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave && (!prisa || Math.abs(i - cur) <= RADIO + 3))
-        .sort((a, b) => Math.abs(screens.indexOf(a) - cur) - Math.abs(screens.indexOf(b) - cur));
-      if (!falta.length) { if (prisa) pendiente = setTimeout(programar, 600); return; }
-      // a pasos de menos de 8 ms cediendo el hilo (desplazando, de uno en uno): una pantalla entera de una
-      // vez bloqueaba hasta 0,4 s
-      const s = falta[0], g = fitPasos(s);
-      aMedias = { s, g };
-      pendiente = 1;
-      const paso = () => {
-        // fit() la termino por su cuenta (setNear)
-        if (aMedias?.g !== g) { pendiente = 0; programar(); return; }
-        const t = performance.now(), prisa = t - ultimoScroll < 600;
-        let r;
-        do r = g.next(); while (!r.done && !prisa && performance.now() - t < 8);
-        if (r.done) { aMedias = null; pendiente = 0; programar(); } else setTimeout(paso, 0);
-      };
-      paso();
-    };
-    const programar = () => {
-      if (!activo || pendiente) return;
-      pendiente = performance.now() - ultimoScroll < 600 ? setTimeout(siguiente, 0) : ocioso(siguiente, { timeout: 3000 });
-    };
-    tiras[0].addEventListener('scroll', () => { ultimoScroll = performance.now(); programar(); }, { passive: true });
-    // sin desplazar, empieza cuando termina la entrada de la portada (el cargador se va y las tarjetas vuelan
-    // unos 5 s): cada encaje bloquea el hilo decenas de milisegundos y, si coincidia con el vuelo, lo trababa.
-    // Si se desplaza antes, empieza ya: la portada se esta yendo y lo que llega son las pantallas
-    (window.__carga || Promise.resolve()).then(() => {
-      setTimeout(() => { activo = true; programar(); }, document.documentElement.classList.contains('quick') ? 1500 : 5600);
-      tiras[0].addEventListener('scroll', () => { if (!activo) { activo = true; programar(); } }, { passive: true, once: true });
+    const alturas = new ResizeObserver(es => {
+      // La geometría ya está resuelta en esta fase. Reutilizarla para el
+      // desplazamiento, las descargas y los fondos sin forzar otra maqueta.
+      for (const s of screens) {
+        s._inicio = s.offsetTop;
+        s._alto = s.offsetHeight;
+      }
+      for (const { target, contentRect } of es) {
+        if (target !== hero && contentRect.height && target.classList.contains('is-near'))
+          target.style.containIntrinsicBlockSize = contentRect.height + 'px';
+      }
     });
-    alAcabarResize(() => setTimeout(programar, 800));
+    for (const s of screens) alturas.observe(s);
   }
-
-  // Encaje de las pantallas mas cercanas a la actual (hasta RADIO + 2 a cada lado), de una en una cediendo
-  // el hilo entre medias. La carga lo espera como extra: lo pesado se hace mientras ella se ve.
-  // Con radio Infinity (calentar) son todas: la carga lo espera como tareas largas (js/main.js), y tras
-  // avisa de cada pantalla encajada para que la barra avance. Sin esto, la pantalla que llegaba sin encajar se encajaba en el propio evento de
-  // scroll (setNear) y, con la CPU de un televisor, bloqueaba hasta medio segundo en mitad del recorrido.
-  const encajarCerca = async (radio = RADIO + 2, tras, hasta = Infinity) => {
-    const { clave } = escala();
-    // con enlace a una seccion, el desplazamiento hasta ella aun no ha movido cur: se parte del destino
-    const c = start > 0 ? start : cur;
-    const lista = screens.filter((s, i) => s !== hero && Math.abs(i - c) <= radio && s.querySelector(':scope > .scr-in') && s.dataset.fit !== clave)
-      .sort((a, b) => Math.abs(screens.indexOf(a) - c) - Math.abs(screens.indexOf(b) - c));
-    // con tope (la carga se va como tarde a los 4,6 s) no empieza una pantalla que no le de tiempo a encajar, estimada por
-    // la que mas ha tardado (la primera, 0,2 s: con la CPU de un televisor una pantalla cuesta de 0,1 a 0,2);
-    // lo que falte lo hace el encaje previo de arriba, en ratos libres
-    let dur = 200;
-    for (const s of lista) {
-      if (hasta < Infinity && (performance.now() + dur > hasta || !document.documentElement.classList.contains('cargando'))) break;
-      const t = performance.now();
-      fit(s);
-      dur = Math.max(dur, performance.now() - t);
-      await new Promise(r => setTimeout(r, 0)); tras?.();
-    }
-  };
   return {
     go,
     goTo,
-    encajarCerca: () => encajarCerca(),
-    calentar: (tras, hasta) => encajarCerca(Infinity, tras, hasta),
-    porEncajar: () => screens.filter(s => s !== hero && s.querySelector(':scope > .scr-in')).length,
     index: () => cur,
     fitAll: () => encajar(),
   };

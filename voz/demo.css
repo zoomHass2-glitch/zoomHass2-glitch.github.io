@@ -3,8 +3,8 @@ html.deck .fondo-vista > .voz-muro {
   background:none;
   will-change:auto;
   overflow:hidden;
-  --height:0px;
-  --top:0px;
+  --height:var(--voz-h,0px);
+  --top:var(--voz-y,0px);
 }
 .voz-muro::before,.voz-muro::after {
   content:"";position:absolute;inset:0 0 auto;height:var(--top);

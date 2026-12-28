@@ -104,7 +104,7 @@ export function cinta(root) {
     sprites.set(key, s);
     return s;
   };
-  document.fonts?.ready.then(() => { sprites = new Map(); if (!raf) place(0); });
+  document.fonts?.ready.then(() => { sprites = new Map(); if (!raf && visible && !enVideo && cards.length) place(0); });
 
   const build = copies => {
     left.replaceChildren();
@@ -148,7 +148,7 @@ export function cinta(root) {
         });
   };
 
-  const measure = () => {
+  const ajustarAncho = () => {
     V = vMode.matches;
     band.classList.toggle('is-v', V);
     // la cinta va de borde a borde de la ventana: las tarjetas salen por el filo de la pantalla y no se
@@ -158,6 +158,8 @@ export function cinta(root) {
     const pz = par.clientWidth ? pr.width / par.clientWidth : 1;
     band.style.marginLeft = `${(-pr.left / pz).toFixed(2)}px`;
     band.style.marginRight = `${(-(document.documentElement.clientWidth - pr.right) / pz).toFixed(2)}px`;
+  };
+  const measure = () => {
     // todo en px locales de la cinta: el zoom con el que el deck encaja la pantalla no afecta
     W = band.clientWidth;
     H = band.offsetHeight;
@@ -211,7 +213,7 @@ export function cinta(root) {
     const ic = ICONS[key];
     const im = new Image();
     fuentes.set(key, im);
-    im.onload = () => { if (!raf) place(0); };
+    im.onload = () => { if (!raf && visible && !enVideo && cards.length) place(0); };
     if (ic?.img) im.src = ic.img;
     else if (ic?.svg) im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ic.svg.replace(/currentColor/g, ic.color || '#f4f1ea').replace('<svg ', '<svg width="48" height="48" '));
     return im;
@@ -543,7 +545,7 @@ export function cinta(root) {
   };
 
   const run = () => {
-    if (raf || enVideo || reduce.matches || !visible || !open) return;
+    if (!cards.length || raf || enVideo || reduce.matches || !visible || !open) return;
     last = 0;
     raf = requestAnimationFrame(frame);
   };
@@ -551,7 +553,8 @@ export function cinta(root) {
     cancelAnimationFrame(raf);
     raf = 0;
   };
-  const sync = () => (visible && open && !reduce.matches ? run() : stop());
+  const sync = () => (visible && open && !document.hidden && !reduce.matches ? run() : stop());
+  document.addEventListener("visibilitychange", sync);
 
   // grabada (herramientas/grabar/cinta.cjs): si la caja tiene una proporcion cercana a una grabacion (hasta un
   // 35 %: el video va en cover y la cinta sale por los bordes igual), va el
@@ -573,32 +576,37 @@ export function cinta(root) {
   };
 
   const relayout = () => {
+    ajustarAncho();
     modo();
-    measure();
     if (enVideo) return;
+    if (!cards.length) build(1);
+    measure();
     // quieta (movimiento reducido): una tarjeta a medio cruzar la linea
     if (!raf) {
       if (!off) off = LP - SA * 0.35 + pitch * 2;
       place(0);
     }
+    sync();
   };
 
-  build(1);
-  relayout();
+  let pendiente = 0;
+  const solicitar = () => {
+    if (!pendiente) pendiente = requestAnimationFrame(() => { pendiente = 0; relayout(); });
+  };
   // grabador (herramientas/grabar/cinta.cjs): la cinta vuelve a su posicion cada L / velocidad segundos
   if (/[?&]grabar/.test(location.search)) window.__cinta = { periodo: () => L / speed() };
-  new ResizeObserver(relayout).observe(band);
+  new ResizeObserver(solicitar).observe(band);
   alAcabarResize(relayout);
   new IntersectionObserver(([e]) => {
     visible = e.intersectionRatio > 0;
-    if (visible) relayout();
+    if (visible) solicitar();
     sync();
   }, { threshold: [0, 0.01] }).observe(band);
   reduce.addEventListener?.('change', sync);
   vMode.addEventListener?.('change', relayout);
 
   return {
-    show() { open = true; relayout(); sync(); vsync(); },
+    show() { open = true; solicitar(); sync(); vsync(); },
     hide() { open = false; sync(); vsync(); },
   };
 }

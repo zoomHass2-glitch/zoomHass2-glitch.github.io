@@ -20,7 +20,7 @@ const lineas = orden.slice(1,nFijos).map((f, i) => `<link rel="modulepreload" hr
 let s = fs.readFileSync(html, 'utf8');
 // las huellas de la version anterior se quitan antes de buscar los anclajes
 s = s.replace(/(app\/[\w.-]+\.(?:js|css))\?v=[0-9a-f]+/g, '$1');
-s = s.replace(/<!-- precarga: herramientas\/precarga\.mjs -->[\s\S]*?<!-- \/precarga -->\n?/g, '');
+s = s.replace(/^[ \t]*<!-- precarga: herramientas\/precarga\.mjs -->[\s\S]*?<!-- \/precarga -->\n?/gm, '');
 if (!s.includes('<link rel="modulepreload" href="app/main.js">')) s = s.replace('<link rel="stylesheet" href="app/flow.css">', '<link rel="stylesheet" href="app/flow.css">\n<link rel="modulepreload" href="app/main.js">');
 const ancla = '<script src="app/carga.js"></script>';
 if (!s.includes(ancla) || !s.includes('<link rel="modulepreload" href="app/main.js">')) throw new Error('index.html: no encuentro el sitio de la precarga');

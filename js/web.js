@@ -1,3 +1,4 @@
+import { preparar } from './cerca.js';
 import { muroPiezas } from './design.js';
 // Seccion 03: editor en vivo, simulador de SEO y autoauditoria de la pagina.
 import { onVitals } from './vitals.js';
@@ -422,9 +423,9 @@ function audit(root) {
 
 export function init(panel) {
   const live = panel.querySelector('.live'), aud = panel.querySelector('.audit');
-  if (live) liveEditor(live);
-  seo(panel.querySelector('.seo'));
-  if (aud) audit(aud);
-  muroPiezas(panel.querySelector('.web-wall'), 'web');
+  preparar(live, liveEditor);
+  preparar(panel.querySelector('.seo'), seo);
+  preparar(aud, audit);
+  preparar(panel.querySelector('.web-wall'), wall => muroPiezas(wall, 'web'));
   return {};
 }

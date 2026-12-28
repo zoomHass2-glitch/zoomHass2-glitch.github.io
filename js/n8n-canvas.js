@@ -158,10 +158,19 @@ export class N8nCanvas {
     // se reencuadra cuando el tamano lleva un momento quieto: durante un zoom o un giro cambia en cada
     // fotograma y reencuadrar cada vez rehacia el lienzo entero
     let tRo = 0;
-    this.ro = new ResizeObserver(() => { clearTimeout(tRo); tRo = setTimeout(medir, 160); });
-    const medir = () => {
-      // medidas sin escalar: la pantalla puede llevar zoom de encaje o de escala de la web
-      const width = vp.clientWidth, height = vp.clientHeight;
+    this.ro = new ResizeObserver(([entry]) => {
+      if (!entry.contentRect.width || !entry.contentRect.height) return;
+      clearTimeout(tRo);
+      if (!this.vw || !this.vh) {
+        this.vw = entry.contentRect.width;
+        this.vh = entry.contentRect.height;
+        if (this.wf && !this.userCam) this.fit(false);
+      } else {
+        const { width, height } = entry.contentRect;
+        tRo = setTimeout(() => medir(width, height), 160);
+      }
+    });
+    const medir = (width, height) => {
       if (!width || !height) return;
       const changed = width !== this.vw || height !== this.vh;
       this.vw = width;
@@ -187,7 +196,9 @@ export class N8nCanvas {
     this.renderEdges();
     this.userCam = false;
     this.clearLogs('No execution yet');
-    this.fit(false);
+    // El observador da las medidas tras componer la rejilla, sin forzar
+    // una maqueta dentro de la creación de los nodos.
+    if (this.vw && this.vh) this.fit(false);
   }
 
   addNode(def) {
@@ -413,7 +424,7 @@ export class N8nCanvas {
   }
 
   fitView() {
-    const { W, H } = this.size();
+    const { W, H } = this.vw && this.vh ? { W: this.vw, H: this.vh } : this.size();
     if (!W || !H) return null;
     const b = this.bounds();
     const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
