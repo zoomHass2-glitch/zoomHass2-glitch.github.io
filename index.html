@@ -43,7 +43,12 @@
     // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
     // fotograma con la galeria curva. Se pregunta en un hilo aparte (crear el primer contexto WebGL
     // por software bloquea unos 2 s, y en el hilo principal congelaba la pagina) y queda en window.__glSoftP.
-    window.__glSoftP = new Promise(function (fin) {
+    var modest = tv || (nv.deviceMemory && nv.deviceMemory <= 4) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 4) || cx.saveData || /2g/.test(cx.effectiveType || '') || /[?&]ligero/.test(location.search);
+    if (modest) {
+      d.classList.add('ligero', 'quick');
+      window.__glSoftV = true;
+    }
+    window.__glSoftP = modest ? Promise.resolve(true) : new Promise(function (fin) {
       var hecho = function (v) { window.__glSoftV = v; fin(v); };
       try {
         if (!window.Worker || !window.OffscreenCanvas) throw 0;
@@ -62,7 +67,6 @@
         }, 3000);
       }
     });
-    if (tv || (nv.deviceMemory && nv.deviceMemory < 4) || (nv.hardwareConcurrency && nv.hardwareConcurrency < 4) || cx.saveData || /2g/.test(cx.effectiveType || '') || /[?&]ligero/.test(location.search)) d.classList.add('ligero');
     // Escala de la web segun la ventana, tomando 1280x600 como referencia.
     // --k: solo crece (ventanas grandes o zoom del navegador por debajo del 100 %); con zoom por encima
     //      del 100 % no encoge, para que el texto siga creciendo como espera quien hace zoom.
@@ -144,8 +148,8 @@
   ]
 }
 </script>
-<link rel='stylesheet' href='voz/demo.css?v=6'>
-<script type='module' src='voz/demo.js?v=6'></script>
+<link rel='stylesheet' href='voz/demo.css?v=7'>
+<script type='module' src='voz/demo.js?v=7'></script>
 </head>
 <body>
 <video class="bg-liquid" muted loop playsinline preload="none" poster="assets/video/ondas.webp" aria-hidden="true"><source src="assets/video/ondas.webm?v=1" type="video/webm; codecs=vp9"><source src="assets/video/ondas.mp4?v=1" type="video/mp4"></video>

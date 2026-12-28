@@ -136,7 +136,37 @@ onmessage = ({ data: d }) => {
   if (d.voz) {
     cv = new OffscreenCanvas(d.px,d.px);
     COL.splice(0,12, .42,.14,.10, .90,.35,.28, 1,.61,.48, 1,.95,.87);
-    if (!iniciar()) { postMessage('sin-gl'); return; }
+    // Una sola imagen del mismo campo circular sin crear un contexto WebGL en equipos modestos.
+    if (d.static || !iniciar()) {
+      const size = 128;
+      cv = new OffscreenCanvas(size,size);
+      const ctx = cv.getContext('2d');
+      const img = ctx.createImageData(size,size);
+      FORMAS[0](1.8,1,put);
+      const smooth = (lo,hi,f) => {
+        const x = Math.max(0,Math.min(1,(f-lo)/(hi-lo)));
+        return x*x*(3-2*x);
+      };
+      for (let i=0; i<size*size; i++) {
+        const x = ((i%size)+.5)*2/size-1, y = 1-((i/size|0)+.5)*2/size;
+        let f = 0;
+        for (let j=0;j<64;j+=4) {
+          const dist = (x-tgt[j])**2+(y-tgt[j+1])**2;
+          f += 1.1*tgt[j+3]*Math.exp(-dist/(tgt[j+2]**2));
+        }
+        for (let k=0;k<3;k++) {
+          let c=mix(COL[k],COL[k+3],smooth(.35,.75,f));
+          c=mix(c,COL[k+6],smooth(.75,1.15,f));
+          img.data[i*4+k]=255*mix(c,COL[k+9],smooth(1.15,1.7,f));
+        }
+        img.data[i*4+3]=255*smooth(.02,.55,f);
+      }
+      ctx.putImageData(img,0,0);
+      const bitmap=cv.transferToImageBitmap();
+      postMessage({bitmap,static:true},[bitmap]);
+      close();
+      return;
+    }
     const render = level => {
       tgt.fill(0);
       FORMAS[0](1.8 + level * .6, 1, put);

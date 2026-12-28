@@ -34,30 +34,32 @@ function listenTimeout() {
   silence = setTimeout(()=>stop(tr('Llamada finalizada por inactividad.', 'Call ended due to inactivity.')),22000);
 }
 const canvas = orb.querySelector('canvas');
+const modest = document.documentElement.classList?.contains("ligero");
 let worker, busy = false, sent = -1;
 function drawVoice() {
-  if (!worker || busy || Math.abs(level-sent)<.025 && (level || !sent)) return;
+  if (modest || !worker || busy || Math.abs(level-sent)<.025 && (level || !sent)) return;
   busy = true;
   worker.postMessage(sent=level);
 }
 function initOrb() {
-  if (worker || !window.OffscreenCanvas || !window.Worker) return;
+  if (orb.classList.contains("ld-painted") || worker || !window.OffscreenCanvas || !window.Worker) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   canvas.width = canvas.height = Math.min(384, Math.round(shell.offsetWidth * devicePixelRatio));
-  worker = new Worker('/js/orbe-worker.js?v=voz1');
+  worker = new Worker('/js/orbe-worker.js?v=voz2');
   worker.onmessage = ({data})=>{
     if (!data.bitmap) return;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(data.bitmap,0,0);
     data.bitmap.close();
+    if (data.static) { worker.terminate(); worker = null; }
     orb.classList.add('ld-painted');
     busy = false;
     drawVoice();
   };
   busy = true;
   sent = 0;
-  worker.postMessage({voz:true,px:canvas.width});
+  worker.postMessage({voz:true,static:modest,px:canvas.width});
 }
 function resetMeter() {
   clearInterval(meter);
@@ -73,7 +75,7 @@ function meterStart() {
     level += (amplitude-level)*(amplitude > level ? .72 : .34);
     drawVoice();
     shell.style.setProperty('--voice',level.toFixed(3));
-  },40);
+  },modest ? 65 : 40);
 }
 reduced.addEventListener('change',meterStart);
 
