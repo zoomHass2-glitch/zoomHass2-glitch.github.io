@@ -144,6 +144,8 @@
   ]
 }
 </script>
+<link rel='stylesheet' href='voz/demo.css?v=2'>
+<script type='module' src='voz/demo.js?v=3'></script>
 </head>
 <body>
 <video class="bg-liquid" muted loop playsinline preload="none" poster="assets/video/ondas.webp" aria-hidden="true"><source src="assets/video/ondas.webm?v=1" type="video/webm; codecs=vp9"><source src="assets/video/ondas.mp4?v=1" type="video/mp4"></video>
@@ -391,6 +393,20 @@
           </figure>
         </div>
         <p class="flow-hint"><span>Drag the nodes or the background</span><span><kbd>Ctrl</kbd> + wheel to zoom</span><span><b>Execute workflow</b> runs it again</span><span>Built with plain JavaScript, no libraries</span></p>
+      </div>
+
+      <div id="lia" class="voz" data-sh="muro" data-pal="auto" data-muro>
+        <div class="voz-panel">
+          <div class="voz-cristal" aria-hidden="true"></div>
+          <div class="voz-content">
+            <p class="voz-meta">Multilingual voice agent</p>
+            <div class="voz-orbe" aria-hidden="true"><div class="ld-caja"></div></div>
+            <h3>Talk to <em>Lía</em></h3>
+            <p role="status">What would you like to automate?</p>
+            <div class="voz-actions"><select aria-label="Call language"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt-br">Português</option></select><button type="button" class="btn btn-solid"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Start call</span></button></div>
+            <small>By starting, you agree that ElevenLabs may process and record your voice for this AI demo. Avoid personal information.</small>
+          </div>
+        </div>
       </div>
 
       <div class="ax-end" data-end data-sh="muro" data-pal="auto" data-muro>
