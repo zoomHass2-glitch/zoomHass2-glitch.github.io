@@ -35,7 +35,7 @@ function ensure(id) {
     ctrls.set(
       id,
       loaders[id]()
-        .then(m => m.init(panels[id]) || {})
+        .then(m => { const ctrl = m.init(panels[id]) || {}; perezosas(panels[id]); return ctrl; })
         .catch(err => {
           console.error(`No se pudo iniciar la sección ${id}`, err);
           return {};
@@ -95,52 +95,20 @@ if (location.search.includes('debug')) window.__debug = { bg, deck };
 
 for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open, { x: e.clientX, y: e.clientY }));
 
-// Orden de carga: primero la seccion por la que se entra (la del enlace, o la primera si se entra por la
-// portada), luego sus vecinas hacia fuera. Con la pantalla de carga delante se inician todas y despues se
-// encajan todas las pantallas (deck.calentar), como tareas largas de la carga (js/carga.js): en un equipo
-// lento iniciar una seccion costaba hasta 0,7 s y encajar una pantalla hasta 0,5 s, y si ocurria al bajar
-// trababa el primer recorrido. Si la carga se va antes (su tope o una visita rapida), lo que falte sigue
-// una cosa cada vez con el navegador libre. Cada seccion pasa sus imagenes a la cola de carga.
 {
-  const ids = Object.keys(panels).filter(id => loaders[id]);
-  const ancla = decodeURIComponent(location.hash.slice(1));
-  const destino = location.hash.length > 1 && document.getElementById({ design: 'diseno', automation: 'automatizacion', contact: 'contacto' }[ancla] || ancla);
-  const entrada = Math.max(0, ids.indexOf(destino?.closest?.('.panel')?.id));
-  const orden = ids.map((id, i) => [id, Math.abs(i - entrada) + (i < entrada ? 0.5 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  const libre = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
-  const cargando = () => document.documentElement.classList.contains('cargando');
-  // todas las tareas se registran ya: si se registraran al empezar cada una, entre una y otra no quedaria
-  // ninguna pendiente y la carga se iria a medias
-  const tarea = () => { let r = () => {}; if (cargando()) window.__cargaTarea?.(new Promise(x => (r = x)), false, true); return r; };
-  const avisos = orden.map(tarea), avisosEncaje = Array.from({ length: deck.porEncajar?.() || 1 }, tarea);
-  // la carga sale como tarde a los 4,6 s desde que se abrio la pagina (js/carga.js) y no puede cortar un paso
-  // a medias: un paso que no cabe antes de los 4,4 s se deja para despues, y la carga deja de esperar lo que falta
-  // Cada paso se estima por lo que tardaron los anteriores y por su peso (medido con la CPU frenada 6 veces:
-  // Automatizacion, con el lienzo de n8n, cuesta unos 0,6 s; Video la mitad; Diseno y Web, menos)
-  const TOPE = 4400, PESO = { automatizacion: 1, video: 0.6, diseno: 0.3, web: 0.3 };
-  let unidad = 0;
-  const soltar = () => { avisos.forEach(r => r()); avisosEncaje.forEach(r => r()); };
-  // los modulos de todas las secciones se piden ya, a la vez (index.html ademas los precarga): pedirlos
-  // uno detras de otro, cada uno al terminar de iniciarse el anterior, dejaba la carga esperando a la red
-  for (const id of orden) loaders[id]().catch(() => {});
-  (async () => {
-    for (let k = 0; k < orden.length; k++) {
-      const id = orden[k];
-      const peso = PESO[id] || 1;
-      if (cargando() && performance.now() + unidad * peso > TOPE) { soltar(); await window.__carga; }
-      // ya sin carga: en ratos libres, sin pisar la entrada de la portada
-      if (!cargando()) await libre();
-      const t = performance.now();
-      await ensure(id).then(() => perezosas(panels[id]));
-      unidad = Math.max(unidad, (performance.now() - t) / peso);
-      avisos[k]();
+  // El deck ya llama a ensure al cambiar de pantalla. Anticipar solo el panel
+  // próximo, sin inicializar n8n, galerías y vídeo a la vez en la portada.
+  const cerca = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const section = entry.target.closest('.panel');
+      if (section) ensure(section.id);
+      cerca.unobserve(entry.target);
     }
-    // con la carga ya ida, el encaje previo de js/deck.js (en tiempo muerto) se ocupa de las pantallas.
-    // Una tarea por pantalla; las que ya estaban encajadas (deck.encajarCerca) se dan por hechas al final
-    let i = 0;
-    if (cargando()) await deck.calentar(() => avisosEncaje[i++]?.(), TOPE);
-    avisosEncaje.forEach(r => r());
-  })();
+  }, {rootMargin:'100% 0px'});
+  for (const section of Object.values(panels)) {
+    if (section.firstElementChild) cerca.observe(section.firstElementChild);
+  }
   perezosas();
 }
 

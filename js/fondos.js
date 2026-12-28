@@ -308,6 +308,7 @@ function tramos({ tira, reduce }) {
     const s = tr.scrs[0];
     const capa = frag.appendChild(document.createElement('div'));
     capa.className = 'fondo-tramo';
+    if (s.dataset.pal === 'auto' && s.hasAttribute('data-muro')) capa.dataset.muroAuto = '';
     capa.setAttribute('aria-hidden', 'true');
     const vista = capa.appendChild(document.createElement('div'));
     vista.className = 'fondo-vista';
@@ -377,7 +378,7 @@ function tramos({ tira, reduce }) {
   const gestionar = it => {
     const ver = it.al > 0, cerca2 = ver || cerca(it);
     if (cerca2 && !it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
-    if (ver && !reduce.matches && !document.hidden) {
+    if (ver && !reduce.matches && !document.hidden && !it.capa.hasAttribute('data-quieto')) {
       if (it.vid.paused) {
         // mismo grupo (1.1 y 1.2): arranca en el mismo instante que la que ya suena, para que el campo no salte
         const par = it.grupo && items.find(o => o !== it && o.grupo === it.grupo && o.vid && !o.vid.paused);
@@ -387,6 +388,19 @@ function tramos({ tira, reduce }) {
     }
     else if (!it.vid.paused) it.vid.pause();
   };
+  // Durante la conversación basta el fotograma que estaba visible al girar.
+  const auto = items.find(it => it.vid && it.capa.hasAttribute('data-muro-auto'));
+  if (auto) {
+    const pausa = () => {
+      auto.capa.toggleAttribute('data-quieto', !!document.querySelector('#lia.is-on'));
+      gestionar(auto);
+    };
+    const lia = document.getElementById('lia');
+    if (lia) {
+      new MutationObserver(pausa).observe(lia,{attributes:true,attributeFilter:['class']});
+      auto.capa.toggleAttribute('data-quieto',lia.classList.contains('is-on'));
+    }
+  }
   // Fondo fijo: cada capa ocupa la ventana y no se desplaza. Al cruzar la frontera entre dos tramos la
   // capa nueva aparece encima con un fundido de opacidad (sin escala ni desplazamiento: el fondo no se mueve) a lo largo
   // de 2F px de scroll centrados en el borde; la anterior sigue entera debajo, asi nunca se ve negro.

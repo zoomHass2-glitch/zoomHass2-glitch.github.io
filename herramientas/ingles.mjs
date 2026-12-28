@@ -45,7 +45,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 /* ---------- 3. en.html ---------- */
 const cuentaHTML = new Map();
 let s = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
-s = aplicar(s, ordenar(HTML), 'index.html', cuentaHTML);
+s = aplicar(s.replace(/\r\n/g, '\n'), ordenar(HTML), 'index.html', cuentaHTML);
 for (const [es] of HTML) if (!cuentaHTML.has(es)) sinUsar.push('HTML ' + es.slice(0, 110));
 
 // scripts y precarga de app-en (misma logica que herramientas/precarga.mjs)
@@ -58,7 +58,7 @@ const meter = f => { for (const d of fijos(f)) if (!orden.includes(d)) { orden.p
 meter('main.js');
 const nFijos = orden.length;
 for (let i = 0; i < orden.length; i++) for (const d of dinamicos(orden[i])) if (!orden.includes(d)) { orden.push(d); meter(d); }
-const lineas = orden.slice(1).map((f, i) => `<link rel="modulepreload" href="app-en/${f}"${i + 1 >= nFijos ? ' fetchpriority="low"' : ''}>`).join('\n');
+const lineas = orden.slice(1,nFijos).map((f, i) => `<link rel="modulepreload" href="app-en/${f}"${i + 1 >= nFijos ? ' fetchpriority="low"' : ''}>`).join('\n');
 const huella = createHash('sha256').update(leer('main.js')).digest('hex').slice(0, 10);
 const antes = s;
 s = s.replace(/<!-- precarga: herramientas\/precarga\.mjs -->[\s\S]*?<!-- \/precarga -->/, `<!-- precarga: herramientas/ingles.mjs -->\n${lineas}\n  <!-- /precarga -->`);

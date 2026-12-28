@@ -16,7 +16,7 @@ for (let i = 0; i < orden.length; i++) for (const d of dinamicos(orden[i])) if (
 // main.js sigue avisado en la cabecera, como siempre. El resto va detras del script de la pantalla de carga
 // (app/carga.js, que bloquea la lectura de la pagina): delante le quitaban conexion y la carga arrancaba
 // segundos tarde. Los de las secciones, con prioridad baja: no compiten con estilos, retrato ni carga
-const lineas = orden.slice(1).map((f, i) => `<link rel="modulepreload" href="app/${f}"${i + 1 >= nFijos ? ' fetchpriority="low"' : ''}>`).join('\n');
+const lineas = orden.slice(1,nFijos).map((f, i) => `<link rel="modulepreload" href="app/${f}"${i + 1 >= nFijos ? ' fetchpriority="low"' : ''}>`).join('\n');
 let s = fs.readFileSync(html, 'utf8');
 // las huellas de la version anterior se quitan antes de buscar los anclajes
 s = s.replace(/(app\/[\w.-]+\.(?:js|css))\?v=[0-9a-f]+/g, '$1');

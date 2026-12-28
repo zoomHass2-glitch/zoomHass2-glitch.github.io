@@ -2,8 +2,8 @@
 // pide por orden de cercania a lo que se ve, con pocas descargas a la vez para que la que hace falta
 // primero no comparta la conexion con otras diez.
 // - Urgente: a menos de `pantallas` alturas de la vista. Arranca ya (hasta URG a la vez).
-// - Fondo: cuando no hay nada urgente, la cola sigue con lo mas cercano (FONDO a la vez), asi la web entera
-//   acaba precargada. Con ahorro de datos o red 2g/3g el fondo se limita a 4 pantallas.
+// - Fondo: cuando no hay nada urgente, la cola sigue con lo mas cercano (FONDO a la vez), sin descargar toda la web.
+//   Reserva dos pantallas en dispositivos modestos, cuatro en los demás.
 // - Durante la pantalla de carga, lo que se ve al entrar retiene la carga y lo de las 2 pantallas
 //   siguientes la alarga como extra (window.__cargaTarea en js/carga.js). El fondo no empieza hasta que
 //   terminan la carga y el evento load.
@@ -18,7 +18,8 @@ export function raizScroll(el) {
 
 const cx = navigator.connection || {};
 const justa = () => !!cx.saveData || /2g|3g/.test(cx.effectiveType || '');
-const URG = 3, FONDO = 2;
+const modesto = justa() || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
+const URG = modesto ? 2 : 3, FONDO = 1;
 const pend = [];
 let activos = 0, enCarga = !!window.__carga, prog = 0;
 // el fondo espera a la pantalla de carga y tambien al evento load: la carga puede irse por su tope antes de
@@ -85,10 +86,10 @@ function pedir() {
     pend.sort((a, b) => a.d - b.d);
     const extra = enCarga ? 0 : anticipo();
     for (const it of [...pend]) {
-      const urgente = it.d <= it.pantallas + extra;
+      const urgente = it.d <= (modesto ? Math.min(1.25, it.pantallas) + Math.min(1,extra) : it.pantallas + extra);
       if (urgente && activos < URG) { lanzar(it); continue; }
       if (enCarga || activos >= FONDO) break;
-      if (justa() && it.d > 4) break;
+      if (it.d > (modesto ? 2 : 4)) break;
       lanzar(it);
     }
   });
