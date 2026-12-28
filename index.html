@@ -144,8 +144,8 @@
   ]
 }
 </script>
-<link rel='stylesheet' href='voz/demo.css?v=5'>
-<script type='module' src='voz/demo.js?v=5'></script>
+<link rel='stylesheet' href='voz/demo.css?v=6'>
+<script type='module' src='voz/demo.js?v=6'></script>
 </head>
 <body>
 <video class="bg-liquid" muted loop playsinline preload="none" poster="assets/video/ondas.webp" aria-hidden="true"><source src="assets/video/ondas.webm?v=1" type="video/webm; codecs=vp9"><source src="assets/video/ondas.mp4?v=1" type="video/mp4"></video>
@@ -353,10 +353,21 @@
         </div>
       </header>
 
-      <div class="flow" data-flow data-sh="muro" data-pal="auto" data-muro>
+      <div id="lia" class="voz" data-sh="muro" data-pal="auto" data-muro>
+        <div class="voz-panel">
         <header class="ax-h flow-h">
           <h3 class="ax-t">Conecta una vez. <i class="ist-m"></i><br>Automatiza <em class="morf">lo que sea</em>.</h3>
         </header>
+          <div class="voz-content">
+            <div class="voz-orbe" aria-hidden="true"><span class="ld-caja"><canvas class="ld-orb"></canvas></span></div>
+            <h3>Agente</h3>
+            <p role="status"></p>
+            <div class="voz-actions"><select aria-label="Idioma de la llamada"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt-br">Português</option></select><button type="button" class="btn btn-solid"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Iniciar llamada</span></button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow" data-flow data-sh="muro" data-pal="auto" data-muro>
         <div class="flow-tabs" role="tablist" aria-label="Ejemplos de flujo"></div>
         <div class="flow-grid">
           <div class="flow-side">
@@ -387,19 +398,6 @@
           </figure>
         </div>
         <p class="flow-hint"><span>Arrastra los nodos o el fondo</span><span><kbd>Ctrl</kbd> + rueda para el zoom</span><span><b>Execute workflow</b> lo relanza</span><span>Hecho con JavaScript puro, sin librerías</span></p>
-      </div>
-
-      <div id="lia" class="voz" data-sh="muro" data-pal="auto" data-muro>
-        <div class="voz-panel">
-          <div class="voz-content">
-            <p class="voz-meta">Agente de voz multilingüe</p>
-            <div class="voz-orbe" aria-hidden="true"><div class="ld-caja"></div></div>
-            <h3>Habla con <em>Lía</em></h3>
-            <p role="status">Inicia la llamada y Lía te saludará.</p>
-            <div class="voz-actions"><select aria-label="Idioma de la llamada"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt-br">Português</option></select><button type="button" class="btn btn-solid"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>Iniciar llamada</span></button></div>
-            <small>Demo de 2 minutos. Al iniciar, aceptas que ElevenLabs procese y pueda grabar tu voz para esta demo de IA. Evita compartir datos personales.</small>
-          </div>
-        </div>
       </div>
 
       <div class="ax-end" data-end data-sh="muro" data-pal="auto" data-muro>
@@ -463,6 +461,7 @@
       <li><a href="https://www.instagram.com/hassielestilo/" target="_blank" rel="noopener"><span>Instagram</span><b>@hassielestilo</b><svg><use href="#i-arrow"/></svg></a></li>
     </ul>
   </div>
+  <p class="foot-ig"><a href="/privacidad/">Política de privacidad</a></p>
   <p class="foot-ig"><a href="https://www.instagram.com/hassielestilo/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-instagram"/></svg>@hassielestilo</a></p>
 </footer>
 

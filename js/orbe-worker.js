@@ -132,6 +132,26 @@ const cuadro = now => {
 };
 
 onmessage = ({ data: d }) => {
+  // La demo comparte shader y trayectoria circular con la carga. Solo pinta al cambiar la voz.
+  if (d.voz) {
+    cv = new OffscreenCanvas(d.px,d.px);
+    COL.splice(0,12, .42,.14,.10, .90,.35,.28, 1,.61,.48, 1,.95,.87);
+    if (!iniciar()) { postMessage('sin-gl'); return; }
+    const render = level => {
+      tgt.fill(0);
+      FORMAS[0](1.8 + level * .6, 1, put);
+      for (let i=0;i<N;i++) {
+        tgt[4*i+2] *= 1 + level*.42;
+        tgt[4*i+3] *= 1.1 + level*.55;
+      }
+      pinta(tgt,0);
+      const bitmap = cv.transferToImageBitmap();
+      postMessage({bitmap},[bitmap]);
+    };
+    onmessage = e => render(e.data);
+    render(0);
+    return;
+  }
   if (d.canvas) {
     cv = d.canvas; px = d.px; escala = d.escala || 1; t0 = d.t0 || 0;
     if (!iniciar()) { postMessage('sin-gl'); return; }

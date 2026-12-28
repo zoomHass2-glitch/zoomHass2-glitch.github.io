@@ -33,9 +33,36 @@ function listenTimeout() {
   if (panel.dataset.mode !== 'listening') return;
   silence = setTimeout(()=>stop(tr('Llamada finalizada por inactividad.', 'Call ended due to inactivity.')),22000);
 }
+const canvas = orb.querySelector('canvas');
+let worker, busy = false, sent = -1;
+function drawVoice() {
+  if (!worker || busy || Math.abs(level-sent)<.025 && (level || !sent)) return;
+  busy = true;
+  worker.postMessage(sent=level);
+}
+function initOrb() {
+  if (worker || !window.OffscreenCanvas || !window.Worker) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  canvas.width = canvas.height = Math.min(384, Math.round(shell.offsetWidth * devicePixelRatio));
+  worker = new Worker('/js/orbe-worker.js?v=voz1');
+  worker.onmessage = ({data})=>{
+    if (!data.bitmap) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(data.bitmap,0,0);
+    data.bitmap.close();
+    orb.classList.add('ld-painted');
+    busy = false;
+    drawVoice();
+  };
+  busy = true;
+  sent = 0;
+  worker.postMessage({voz:true,px:canvas.width});
+}
 function resetMeter() {
   clearInterval(meter);
   level = 0;
+  drawVoice();
   shell.style.removeProperty('--voice');
 }
 function meterStart() {
@@ -44,6 +71,7 @@ function meterStart() {
   meter = setInterval(()=>{
     const amplitude = Math.min(1, Math.max(0,session?.getOutputVolume() || 0)*3.8);
     level += (amplitude-level)*(amplitude > level ? .72 : .34);
+    drawVoice();
     shell.style.setProperty('--voice',level.toFixed(3));
   },40);
 }
@@ -110,7 +138,50 @@ function stop(message=initial) {
   active?.endSession().catch(()=>{});
 }
 const failed = tr('No se pudo conectar. Inténtalo de nuevo.', 'Could not connect. Please try again.');
-call.addEventListener('click', async () => {
+const notices = {
+  es: ['Antes de llamar', 'Al pulsar «Acepto» y utilizar este servicio, confirmas que','Tienes más de 18 años.','Sabes que estás hablando con una inteligencia artificial.','Das tu consentimiento para que se grabe la conversación con el fin de ofrecerte este servicio.','Conoces nuestra ', 'Política de privacidad','Aceptas que compartamos tus datos con terceros cuando sea necesario para prestarte el servicio.','Cancelar','Acepto'],
+  en: ['Before you call', "By clicking 'I agree' and using this service, you are confirming:",'You are over the age of 18','You acknowledge you are engaging with an AI service','You consent to being recorded to provide the conversational service','You acknowledge our ', 'Privacy Policy','You consent to the sharing of your data with third-parties as may be necessary to provide this service to you','Cancel','I agree'],
+  fr: ['Avant d’appeler', 'En cliquant sur « J’accepte » et en utilisant ce service, vous confirmez que','Vous avez plus de 18 ans.','Vous savez que vous échangez avec une intelligence artificielle.','Vous consentez à l’enregistrement de la conversation pour bénéficier de ce service.','Vous avez pris connaissance de notre ', 'Politique de confidentialité','Vous acceptez que vos données soient communiquées à des tiers lorsque cela est nécessaire pour vous fournir ce service.','Annuler','J’accepte'],
+  'pt-br': ['Antes de ligar','Ao clicar em “Concordo” e usar este serviço, você confirma que','Tem mais de 18 anos.','Sabe que está conversando com uma inteligência artificial.','Concorda com a gravação da conversa para a prestação deste serviço.','Está ciente da nossa ', 'Política de privacidade','Concorda com o compartilhamento de seus dados com terceiros quando necessário para prestar este serviço.','Cancelar','Concordo']
+};
+const consent = document.createElement('dialog');
+consent.className = 'voz-consent';
+consent.setAttribute('aria-labelledby','voz-heading');
+consent.setAttribute('aria-describedby','voz-notice');
+consent.innerHTML = '<h2 id="voz-heading"></h2><p id="voz-notice"></p><ul><li></li><li></li><li></li><li></li><li></li></ul><footer><button type="button" autofocus></button><button type="button"></button></footer>';
+document.body.append(consent);
+const [cancel,accept] = consent.querySelectorAll('button');
+for (const event of ['keydown','wheel','touchstart','touchmove','touchend']) {
+  consent.addEventListener(event,e=>e.stopPropagation());
+}
+cancel.onclick = () => consent.close();
+call.setAttribute('aria-haspopup','dialog');
+call.onclick = () => {
+  if (pending) return stop();
+  if (!visible || document.hidden || consent.open) return;
+  const lang = language.value;
+  const [title,intro,age,ai,audio,policy,link,share,no,yes] = notices[lang];
+  consent.lang = lang;
+  consent.querySelector('h2').textContent = title;
+  consent.querySelector('p').textContent = intro;
+  const items = consent.querySelectorAll('li');
+  [age,ai,audio,policy,share].forEach((text,i)=>items[i].textContent=text);
+  const anchor = document.createElement('a');
+  anchor.href = '/privacidad/' + (lang === 'es' ? '' : lang + '/');
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.textContent = link;
+  items[3].append(anchor,lang === 'en' ? '' : '.');
+  cancel.textContent = no;
+  accept.textContent = yes;
+  consent.showModal();
+};
+accept.onclick = () => {
+  if (!consent.open || consent.lang !== language.value || !visible || document.hidden) return;
+  consent.close();
+  startCall();
+};
+async function startCall() {
   if (pending) return stop();
   if (!navigator.mediaDevices?.getUserMedia) {
     status.textContent = tr('Abre la demo por HTTPS con un micrófono disponible.', 'Open the demo over HTTPS with a microphone available.');
@@ -171,13 +242,14 @@ call.addEventListener('click', async () => {
     if (pending === token) stop(/NotAllowed|NotFound|Permission|microphone|device/i.test(String(error))
       ? tr('Comprueba el micrófono y su permiso en el navegador.', 'Check your microphone and browser permissions.') : failed);
   }
-});
+}
 // El deck marca la pantalla que ocupa el centro, incluso al entrar por enlace.
 function sync() {
   const on = root.classList.contains('is-on');
   visible = on;
   panel.classList.toggle('voz-visible', on);
-  if (!on) stop();
+  if (!on) { consent.close(); stop(); }
+  else initOrb();
   mountWall();
   wall?.classList.toggle('giro',on);
   if (on && wall) measure();

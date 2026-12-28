@@ -43,27 +43,13 @@ html.deck .fondo-vista > .voz-muro {
 .voz-content {display:grid;justify-items:center;gap:clamp(10px,1.8svh,20px);opacity:0;transform:translateY(10px);transition:opacity .42s .35s,transform .55s .35s}
 .voz-visible .voz-content,.voz-panel:focus-within .voz-content {opacity:1;transform:none}
 .voz-content p {margin:0}
-.voz-meta {font:500 12px/1.4 var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:#ffc2b0}
-.voz-orbe {
-  --voice:0;position:relative;width:clamp(118px,24svh,240px);aspect-ratio:1;
-  transform:scale(calc(1 + var(--voice)*.15));
-}
-.voz-orbe .ld-caja {
-  position:absolute;inset:10%;width:80%;height:80%;
-  background:radial-gradient(circle at 42% 32%,#6a241b88,#1a0a09 72%);
-  box-shadow:0 0 34px #e65a4855,inset 0 0 22px #e65a4855;
-}
-.voz-orbe .ld-caja::before {
-  inset:-1%;animation:none;will-change:auto;
-  background:conic-gradient(from 28deg,#e65a48,#ffc2b0 14%,#e65a48 34%,#8c3526 46%,#ff896e 64%,#fff1da 78%,#e65a48);
-  mask:radial-gradient(circle,transparent calc(57% - var(--voice)*12%),#000 65%,#000 68%,transparent 71%);
-}
-.voz-orbe::after {
-  content:"";position:absolute;inset:5%;border-radius:50%;opacity:var(--voice);
-  box-shadow:0 0 34px #ff805c99,inset 0 0 18px #ffc2b0bb;
-}
-.voz-content h3 {margin:0;font:800 clamp(35px,5vw,76px)/1 var(--f-display);letter-spacing:-.055em}
-.voz-content h3 em {font:italic 1.1em/.85 'Instrument Serif',serif;letter-spacing:-.035em;color:#ffc2b0}
+.voz-content [role=status]:empty {display:none}
+.voz-orbe {width:clamp(156px,32svh,322px);aspect-ratio:1;transform:scale(calc(1 + var(--voice,0)*.14))}
+.voz-orbe .ld-caja {width:100%;height:100%}
+.voz-orbe .ld-caja::before {animation:none;background:radial-gradient(circle,#fff4ed 0 8%,#ffc2b0 22%,#e65a48 42%,#6a241b80 58%,transparent 70%)}
+.voz-orbe .ld-painted::before {opacity:0}
+.voz-content h3 {font:500 14px/1.3 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;margin:0;color:#ffc2b0}
+#lia .flow-h {text-align:center;margin:0 0 1svh}
 .voz-content [role=status] {font:500 clamp(15px,1.45vw,19px)/1.4 var(--f-ui);color:#ffe3da}
 .voz-actions {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:6px 0}
 .voz-actions select {color-scheme:dark;color:inherit;background:#1a0a0966;border:1px solid #ffc2b080;border-radius:40px;padding:0 14px;min-height:46px;font:500 15px var(--f-ui);cursor:pointer}
@@ -78,8 +64,29 @@ html.deck .fondo-vista > .voz-muro {
 @media(max-height:640px) {
   .voz-panel {padding:8px}
   .voz-content {gap:8px}
-  .voz-orbe {width:clamp(78px,19svh,125px)}
+  .voz-orbe {width:clamp(94px,24svh,150px)}
 }
 @media(prefers-reduced-motion:reduce) {
   .voz-banda i,.voz-banda::before,.voz-content {transition:none!important}
 }
+
+html:has(.voz-consent[open]) {overflow:hidden}
+dialog.voz-consent {
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(520px,92vw);max-height:90dvh;
+  padding:clamp(21px,4vw,36px);border:1px solid #ffc2b055;border-radius:26px;color:#fff4ed;
+  background:radial-gradient(ellipse at top left,#69291f,transparent 65%),#24100f;
+  box-shadow:0 24px 96px #15050399;overscroll-behavior:contain;overflow:auto;
+  font:400 clamp(14px,1.8svh,16px)/1.48 var(--f-ui);text-align:left;touch-action:pan-y;
+}
+.voz-consent::backdrop {background:#150503b0;backdrop-filter:blur(9px)}
+.voz-consent h2 {font:700 clamp(28px,5svh,40px)/1.1 var(--f-display);letter-spacing:-.045em;margin:0 0 16px}
+.voz-consent p {margin:0;font-weight:550}
+.voz-consent ul {list-style:disc;padding:0 0 0 1.2em;margin:18px 0 24px}
+.voz-consent li {margin:9px 0;padding-left:4px}
+.voz-consent li::marker,.voz-consent a {color:#ffc2b0}
+.voz-consent a {text-decoration:underline;text-underline-offset:3px}
+.voz-consent footer {display:flex;gap:10px;margin:0;padding:0}
+.voz-consent button {font:600 15px var(--f-ui);cursor:pointer;flex:1;border-radius:40px;border:1px solid #ffc2b080;color:inherit;background:transparent;min-height:48px}
+.voz-consent button:last-child {background:#ffc2b0;color:#24100f}
+.voz-consent button:hover {border-color:white;filter:brightness(1.1)}
+.voz-consent :focus-visible {outline:2px solid #fff4ed;outline-offset:3px}
