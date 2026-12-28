@@ -36,19 +36,10 @@
     d.classList.add('js');
     try { quick = sessionStorage.getItem('visto') === '1'; sessionStorage.setItem('visto', '1'); } catch (e) {}
     if (quick || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('quick');
-    // Modo ligero: televisores, equipos con poca memoria o pocos nucleos y conexiones con ahorro de datos.
-    // Sin galeria WebGL (js/arco.js). Ya no se activa solo por ir lento (congelaba los adornos para siempre).
-    var nv = navigator, cx = nv.connection || {};
-    var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|CrKey|Roku|VIDAA|Hisense|TV Safari|Large Screen|Opera TV/i.test(nv.userAgent || '');
     // WebGL por software (equipos sin grafica, televisores): SwiftShader y compania tardan cientos de ms por
     // fotograma con la galeria curva. Se pregunta en un hilo aparte (crear el primer contexto WebGL
     // por software bloquea unos 2 s, y en el hilo principal congelaba la pagina) y queda en window.__glSoftP.
-    var modest = tv || (nv.deviceMemory && nv.deviceMemory <= 4) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 4) || cx.saveData || /2g/.test(cx.effectiveType || '') || /[?&]ligero/.test(location.search);
-    if (modest) {
-      d.classList.add('ligero', 'quick');
-      window.__glSoftV = true;
-    }
-    window.__glSoftP = modest ? Promise.resolve(true) : new Promise(function (fin) {
+    window.__glSoftP = new Promise(function (fin) {
       var hecho = function (v) { window.__glSoftV = v; fin(v); };
       try {
         if (!window.Worker || !window.OffscreenCanvas) throw 0;
@@ -148,8 +139,8 @@
   ]
 }
 </script>
-<link rel='stylesheet' href='voz/demo.css?v=7'>
-<script type='module' src='voz/demo.js?v=7'></script>
+<link rel='stylesheet' href='voz/demo.css?v=8'>
+<script type='module' src='voz/demo.js?v=8'></script>
 </head>
 <body>
 <video class="bg-liquid" muted loop playsinline preload="none" poster="assets/video/ondas.webp" aria-hidden="true"><source src="assets/video/ondas.webm?v=1" type="video/webm; codecs=vp9"><source src="assets/video/ondas.mp4?v=1" type="video/mp4"></video>

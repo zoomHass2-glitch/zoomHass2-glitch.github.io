@@ -132,13 +132,13 @@ const cuadro = now => {
 };
 
 onmessage = ({ data: d }) => {
-  // La demo comparte shader y trayectoria circular con la carga. Solo pinta al cambiar la voz.
+  // La demo comparte shader y trayectoria circular con la carga. La voz modula la escala del fotograma en el compositor.
   if (d.voz) {
     cv = new OffscreenCanvas(d.px,d.px);
     COL.splice(0,12, .42,.14,.10, .90,.35,.28, 1,.61,.48, 1,.95,.87);
     // Una sola imagen del mismo campo circular sin crear un contexto WebGL en equipos modestos.
-    if (d.static || !iniciar()) {
-      const size = 128;
+    if (!iniciar()) {
+      const size = d.px;
       cv = new OffscreenCanvas(size,size);
       const ctx = cv.getContext('2d');
       const img = ctx.createImageData(size,size);
@@ -178,8 +178,8 @@ onmessage = ({ data: d }) => {
       const bitmap = cv.transferToImageBitmap();
       postMessage({bitmap},[bitmap]);
     };
-    onmessage = e => render(e.data);
     render(0);
+    close();
     return;
   }
   if (d.canvas) {

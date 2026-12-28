@@ -90,8 +90,10 @@ dialog.voz-consent {
 .voz-consent button:last-child {background:#ffc2b0;color:#24100f}
 .voz-consent button:hover {border-color:white;filter:brightness(1.1)}
 .voz-consent :focus-visible {outline:2px solid #fff4ed;outline-offset:3px}
-
-/* En el modo ligero se conserva el giro, sin filtrar el muro completo a cada cuadro. */
-html.ligero .giro .voz-banda::before {backdrop-filter:none;-webkit-backdrop-filter:none;background:radial-gradient(ellipse,#6a241bb0,#1a0a0980)}
-html.ligero .voz-banda i {transition-duration:.42s}
-html.ligero .voz-consent::backdrop {backdrop-filter:none;background:#150503df}
+/* Una vez terminado el giro, una sola superficie reemplaza las capas 3D en reposo. */
+.voz-banda.quieta i {display:none}
+.voz-muro:not(.giro) .voz-banda.quieta {background-image:var(--flutes)}
+.voz-muro.giro .voz-banda.quieta::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(270deg,#1a0a0985,#1a0a0999 85%,#1a0a09ab) 0 0/16px 100%;
+}

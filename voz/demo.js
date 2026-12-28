@@ -34,37 +34,26 @@ function listenTimeout() {
   silence = setTimeout(()=>stop(tr('Llamada finalizada por inactividad.', 'Call ended due to inactivity.')),22000);
 }
 const canvas = orb.querySelector('canvas');
-const modest = document.documentElement.classList?.contains("ligero");
-let worker, busy = false, sent = -1;
-function drawVoice() {
-  if (modest || !worker || busy || Math.abs(level-sent)<.025 && (level || !sent)) return;
-  busy = true;
-  worker.postMessage(sent=level);
-}
+let worker;
 function initOrb() {
-  if (orb.classList.contains("ld-painted") || worker || !window.OffscreenCanvas || !window.Worker) return;
+  if (orb.classList.contains('ld-painted') || worker || !window.OffscreenCanvas || !window.Worker) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   canvas.width = canvas.height = Math.min(384, Math.round(shell.offsetWidth * devicePixelRatio));
-  worker = new Worker('/js/orbe-worker.js?v=voz2');
-  worker.onmessage = ({data})=>{
+  const w = worker = new Worker('/js/orbe-worker.js?v=voz3');
+  w.onmessage = ({data})=>{
     if (!data.bitmap) return;
-    ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(data.bitmap,0,0);
     data.bitmap.close();
-    if (data.static) { worker.terminate(); worker = null; }
     orb.classList.add('ld-painted');
-    busy = false;
-    drawVoice();
+    w.terminate();
+    worker = null;
   };
-  busy = true;
-  sent = 0;
-  worker.postMessage({voz:true,static:modest,px:canvas.width});
+  w.postMessage({voz:true,px:canvas.width});
 }
 function resetMeter() {
   clearInterval(meter);
   level = 0;
-  drawVoice();
   shell.style.removeProperty('--voice');
 }
 function meterStart() {
@@ -73,15 +62,33 @@ function meterStart() {
   meter = setInterval(()=>{
     const amplitude = Math.min(1, Math.max(0,session?.getOutputVolume() || 0)*3.8);
     level += (amplitude-level)*(amplitude > level ? .72 : .34);
-    drawVoice();
     shell.style.setProperty('--voice',level.toFixed(3));
-  },modest ? 65 : 40);
+  },40);
 }
 reduced.addEventListener('change',meterStart);
 
 // La textura original de Automatización es el gradiente de 16px de .scr-ov--fluted.
 // Se divide su propia capa, sobre el mismo vídeo, sin duplicar el fondo ni decodificarlo otra vez.
-let wall, band, resize, frame;
+let wall, band, resize, frame, settle, flipFrame;
+function flip(on) {
+  if (!wall) return;
+  if (wall.classList.contains('giro') === on) {
+    if (!settle) band.classList.add('quieta');
+    return;
+  }
+  clearTimeout(settle);
+  settle = null;
+  cancelAnimationFrame(flipFrame);
+  band.classList.remove('quieta');
+  // Dejar que el navegador pinte el lado de origen antes de cambiar el ángulo.
+  flipFrame = requestAnimationFrame(()=>{
+    flipFrame = requestAnimationFrame(()=>{
+      if (visible !== on) return;
+      wall.classList.toggle('giro',on);
+      settle = setTimeout(()=>band.classList.add('quieta'),reduced.matches ? 0 : 1150);
+    });
+  });
+}
 function fitWall() {
   frame = 0;
   if (!wall?.isConnected) return;
@@ -113,12 +120,12 @@ function mountWall() {
   wall.style.setProperty('--flutes',getComputedStyle(wall).backgroundImage);
   wall.classList.add('voz-muro');
   band = document.createElement('span');
-  band.className = 'voz-banda';
+  band.className = 'voz-banda quieta';
   wall.append(band);
   fitWall();
   resize = new ResizeObserver(measure);
   for (const node of [wall,root,...root.parentElement.children]) resize.observe(node);
-  wall.classList.toggle('giro',visible);
+  flip(visible);
   ready.disconnect();
 }
 const ready = new MutationObserver(mountWall);
@@ -253,7 +260,7 @@ function sync() {
   if (!on) { consent.close(); stop(); }
   else initOrb();
   mountWall();
-  wall?.classList.toggle('giro',on);
+  flip(on);
   if (on && wall) measure();
 }
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
