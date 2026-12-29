@@ -241,7 +241,8 @@ export function deck({ bg, reduce, ensure }) {
     const h = w.getBoundingClientRect().height;
     if (!h || disponible <= 0) return;
     const actual = parseFloat(w.style.zoom) || 1;
-    const min = K * (innerWidth < 761 ? .85 : .66);
+    // Los textos de automatización necesitan su tamaño natural en móvil.
+    const min = K * (innerWidth < 761 ? (s.matches('.auto-head, .flow, .ax-end') ? 1 : .85) : .66);
     const crece = innerWidth >= 1061 && !s.matches('.foot, [data-corto], [data-grow="no"]');
     const max = K * (crece ? 1.3 : 1);
     let z = Math.max(min, Math.min(max, actual * disponible / h));
@@ -375,6 +376,12 @@ export function deck({ bg, reduce, ensure }) {
       const T = caja(screens[i]);
       // un salto largo no recorre (ni pinta) todas las pantallas de en medio: llega de golpe a la
       // vecina del destino y solo la ultima pantalla se desliza
+      // Un salto largo no debe arrancar los vídeos de las secciones intermedias.
+      if (unica && Math.abs(i - cur) > RADIO && innerWidth <= 760) {
+        if (area[i]) ensure(area[i]);
+        T.scrollTo({ top: screens[i].offsetTop, behavior: 'instant' });
+        return;
+      }
       if (unica && !instant && !reduce.matches && Math.abs(i - cur) > RADIO) {
         const d = i > cur ? 1 : -1;
         T.scrollTop = screens[i - d].offsetTop;
@@ -556,7 +563,7 @@ export function deck({ bg, reduce, ensure }) {
   const cambioDeZona = (i, prev) => {
     const dir = i > prev ? 1 : -1;
     // la seccion siguiente se prepara antes de llegar, para que no entre vacia
-    for (const j of [i - 1, i + 1]) if (area[j]) ensure(area[j]);
+    if (innerWidth > 760) for (const j of [i - 1, i + 1]) if (area[j]) ensure(area[j]);
     if (area[i] !== area[prev]) {
       if (area[i]) ensure(area[i]).then(c => c.show?.());
       if (area[prev]) ensure(area[prev]).then(c => c.hide?.());
@@ -580,6 +587,8 @@ export function deck({ bg, reduce, ensure }) {
         if (!e.isIntersecting || vistas.has(s) || s === hero) continue;
         vistas.add(s);
         const dir = e.boundingClientRect.top > 0 ? 1 : -1;
+        // Mantener visible el contenido durante la entrada, incluso sin vídeo.
+        if (s.matches('.auto-head, .voz, .flow, .ax-end') && innerWidth <= 760) continue;
         pieces(s).forEach((el, k) =>
           play(el, [
             { opacity: 0, transform: `translate3d(0, ${dir * 56}px, 0)` },
@@ -656,7 +665,7 @@ export function deck({ bg, reduce, ensure }) {
   } else {
     bg?.tint(color(null));
     // la primera seccion se prepara ya: con el scroll continuo asoma en cuanto se baja
-    if (unica && area[1]) ensure(area[1]);
+    if (unica && innerWidth > 760 && area[1]) ensure(area[1]);
   }
 
   // Recordar el alto ya calculado para que la barra no salte al ocultar

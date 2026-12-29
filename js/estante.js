@@ -54,7 +54,7 @@ export function estante(bloque, reduce) {
   alAcercarse(bloque, () => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } return esperaMedia(v); }, 2.5);
   let visible = false;
   const sync = () => decidir(visible);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(bloque);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { rootMargin: '-2px 0px' }).observe(bloque);
   reduce.addEventListener?.('change', sync);
   document.addEventListener('visibilitychange', sync);
 }

@@ -2367,3 +2367,65 @@ html.ligero .hero-hint i, html.ligero .hero-hint span { animation: none !importa
    estado de reposo; en un equipo sin grafica cada vuelta obligaba a repintar en cada fotograma */
 html.ligero .tira *, html.ligero .tira *::before, html.ligero .tira *::after,
 html.ligero .top *, html.ligero .menu-lado * { animation-iteration-count: 1 !important; }
+
+/* Reservar la caja de la cinta antes de que llegue el módulo interactivo. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .auto-head .ap-band { height: calc(var(--ch) * 2 + 116px); }
+  .auto-head .ap-band:not(.is-v):not(.cinta-vid) {
+    background: url(../assets/video/demos/cinta-m.webp) center / cover no-repeat;
+  }
+  html:lang(en) .auto-head .ap-band:not(.is-v):not(.cinta-vid) {
+    background-image: url(../assets/video/demos/cinta-m-en.webp);
+  }
+  .auto-head .ap-band:not(.is-v) .ap-line { visibility: hidden; }
+}
+@media (max-width: 760px) {
+  html.deck #automatizacion .auto-head .panel-title { font-size: clamp(32px, 11.5vw, 56px); }
+  html.deck #automatizacion .auto-head .panel-lede,
+  html.deck #automatizacion .flow-info p,
+  html.deck #automatizacion .ax-s,
+  html.deck #automatizacion .ae-faq dd {
+    font-size: 16px;
+    line-height: 1.5;
+    color: #fff4ed;
+    text-shadow: 0 1px 4px #160807, 0 0 10px #16080799;
+  }
+  #automatizacion .ae-faq dt { font-size: 17px; }
+  #automatizacion .ae-t { font-size: clamp(32px, 10vw, 48px); line-height: 1; }
+  #automatizacion .flow-tab, #automatizacion .flow-run { min-height: 44px; font-size: 15px; }
+  #automatizacion .flow-run { background-color: rgb(20 9 8 / 0.66); }
+  #automatizacion .flow-runs > span { font-size: 13px; color: #fff4ed; }
+  #automatizacion .flow-tab:not([aria-selected="true"]) { background-color: rgb(20 9 8 / 0.66); color: #fff4ed; }
+  #automatizacion .flow-grid, #automatizacion .flow-side { min-width: 0; }
+  #automatizacion .btn { min-height: 44px; }
+}
+
+@media (max-width: 440px) {
+  /* El nombre de la acción sigue disponible para lectores de pantalla. */
+  #automatizacion .n8n-run { gap: 6px; right: 8px; bottom: 10px; }
+  #automatizacion .n8n-exec, #automatizacion .n8n-stop {
+    width: 44px; height: 44px; padding: 0; justify-content: center;
+  }
+  #automatizacion .n8n-exec svg, #automatizacion .n8n-stop svg { width: 20px; height: 20px; }
+  #automatizacion .n8n-exec span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #automatizacion .n8n-controls { padding: 1px; left: 8px; }
+  #automatizacion .n8n-controls button { width: 42px; height: 40px; }
+}
+@media (max-width: 760px) {
+  html[data-area="automatizacion"] header.top::before {
+    content: ""; z-index: -1; pointer-events: none; position: absolute;
+    inset: -18px -22px -16px -26px;
+    background: radial-gradient(ellipse at 40% 30%, #130908 20%, #130908d9 48%, transparent 75%);
+  }
+  html.deck #automatizacion .flow-info { background: linear-gradient(115deg, #150705aa, #15070555); border-radius: 16px; padding: 14px; }
+  html.deck #automatizacion .flow-info h3 { font-size: 24px; }
+}
+
+/* El mismo tono de la sección mientras llega el primer fotograma. */
+html.deck [data-muro-auto] .fondo-vista:not(:has(video.on)) {
+  background: radial-gradient(ellipse at 25% 25%, #743126, transparent 35%), linear-gradient(#210c0b, #100608);
+}
+#automatizacion .ae-cta .btn-solid {
+  color: #24100f; background: #ffc2b0; box-shadow: 0 12px 32px -14px #e65a48;
+}
+#automatizacion .ae-cta .btn-solid:hover { background: #ffdbcf; }

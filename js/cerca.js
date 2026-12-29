@@ -18,6 +18,7 @@ export function raizScroll(el) {
 
 const cx = navigator.connection || {};
 const justa = () => !!cx.saveData || /2g|3g/.test(cx.effectiveType || '');
+const pequena = matchMedia('(max-width: 760px)');
 const URG = justa() ? 2 : 3, FONDO = 1;
 const pend = [];
 let activos = 0, enCarga = !!window.__carga, prog = 0;
@@ -50,6 +51,7 @@ const distancia = it => {
   const b = caja(it.el);
   if (b.bottom === 0 && b.top === 0) return 99;
   const H = innerHeight;
+  if (pequena.matches && (b.bottom <= 1 || b.top >= H - 1)) return 99;
   if (b.bottom < 0) return -b.bottom / H;
   if (b.top > H) return (b.top - H) / H;
   return 0;
@@ -114,8 +116,9 @@ function pedir() {
       it.d = medidas.get(el);
     }
     pend.sort((a, b) => a.d - b.d);
-    const extra = enCarga ? 0 : anticipo();
+    const extra = enCarga || pequena.matches ? 0 : anticipo();
     for (const it of [...pend]) {
+      if (pequena.matches && it.d > 0) break;
       const urgente = it.d <= (enCarga ? 0.02 : Math.min(1, it.pantallas) + extra);
       if (urgente && activos < URG) { lanzar(it); continue; }
       if (enCarga || activos >= FONDO) break;

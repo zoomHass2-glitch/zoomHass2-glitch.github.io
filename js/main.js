@@ -119,7 +119,7 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
       if (section) ensure(section.id);
       cerca.unobserve(entry.target);
     }
-  }, {rootMargin:'40% 0px'});
+  }, {rootMargin:innerWidth <= 760 ? '-1px 0px' : '40% 0px'});
   for (const section of Object.values(panels)) {
     if (section.firstElementChild) cerca.observe(section.firstElementChild);
   }

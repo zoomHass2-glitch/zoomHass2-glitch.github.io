@@ -33,26 +33,6 @@ function listenTimeout() {
   if (panel.dataset.mode !== 'listening') return;
   silence = setTimeout(()=>stop(tr('Llamada finalizada por inactividad.', 'Call ended due to inactivity.')),22000);
 }
-const canvas = orb.querySelector('canvas');
-let worker;
-function initOrb() {
-  if (orb.classList.contains('ld-painted') || worker || !window.OffscreenCanvas || !window.Worker) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const px = Math.min(384, Math.round(shell.offsetWidth * devicePixelRatio));
-  if (!px) return;
-  canvas.width = canvas.height = px;
-  const w = worker = new Worker('/js/orbe-worker.js?v=voz3');
-  w.onmessage = ({data})=>{
-    if (!data.bitmap) return;
-    ctx.drawImage(data.bitmap,0,0);
-    data.bitmap.close();
-    orb.classList.add('ld-painted');
-    w.terminate();
-    worker = null;
-  };
-  w.postMessage({voz:true,px:canvas.width});
-}
 function resetMeter() {
   clearInterval(meter);
   level = 0;
@@ -251,19 +231,9 @@ function sync() {
   visible = on;
   panel.classList.toggle('voz-visible', on);
   if (!on) { consent.close(); stop(); }
-  else initOrb();
   mountWall();
   flip(on);
 
-}
-// Preparar el único fotograma del orbe antes del giro, nunca al cargar la portada.
-if (window.IntersectionObserver) {
-  const prep = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    prep.disconnect();
-    initOrb();
-  }, { rootMargin: '100% 0px' });
-  prep.observe(root);
 }
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
 sync();

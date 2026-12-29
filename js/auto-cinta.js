@@ -560,6 +560,7 @@ export function cinta(root) {
   // 35 %: el video va en cover y la cinta sale por los bordes igual), va el
   // video y la cinta viva se para; si no (ventanas raras), sigue en vivo
   const rec = usar('cinta');
+  if (vMode.matches) band.classList.add('is-v');
   const vid = rec && demoVideo(band, rec, { porProporcion: true });
   let enVideo = false;
   const vsync = () => vid && (enVideo && open ? vid.show() : vid.hide());

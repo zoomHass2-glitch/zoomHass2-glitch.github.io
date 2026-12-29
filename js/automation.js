@@ -12,7 +12,7 @@ export function init(panel) {
     const { initFlow } = await import('./flow-init.js');
     flow = await initFlow(root);
     if (!active) flow.hide();
-  }, 22);
+  }, 70);
   return {
     show() { active = true; head.show(); more.show(); flow?.show(); },
     hide() { active = false; head.hide(); more.hide(); flow?.hide(); }

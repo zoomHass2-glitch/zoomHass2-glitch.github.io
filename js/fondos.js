@@ -376,7 +376,14 @@ function tramos({ tira, reduce }) {
     if (it.vid.src !== src) { it.vid.classList.remove('on'); it.vid.src = src; }
   };
   const gestionar = it => {
-    const ver = it.al > 0;
+    // El fundido se extiende fuera del tramo. No iniciar un vídeo móvil
+    // por unos píxeles del fondo anterior o de la siguiente sección.
+    const ver = it.al > 0 && (innerWidth > 760 || !it.muro ||
+      (it.a < st + H * .94 && it.b > st + H * .06));
+    // Un salto por tarjeta puede cruzar el borde de otro muro durante un
+    // fotograma. Pedir solo el fondo de la sección en que termina la entrada.
+    if (innerWidth <= 760 && it.muro && !it.cargado && ver &&
+        !it.tr.scrs.some(s => s.classList.contains('is-on'))) return;
     if (ver && !document.hidden && !it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
     if (ver && !reduce.matches && !document.hidden && !it.capa.hasAttribute('data-quieto')) {
       if (it.vid.paused) {
@@ -631,7 +638,7 @@ function tramos({ tira, reduce }) {
   }
   // los videos de fondo tambien pasan por la cola de carga: se piden por orden de cercania, y la cola no pasa
   // al siguiente hasta que este puede reproducirse seguido (con solo el primer fotograma entraba en vista y se paraba)
-  for (const it of items) if (it.vid) encolar(it.tr.scrs, () => {
+  for (const it of items) if (it.vid && innerWidth > 760) encolar(it.tr.scrs, () => {
     if (!it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
     return esperaMedia(it.vid);
   });

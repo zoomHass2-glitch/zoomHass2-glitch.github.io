@@ -54,10 +54,16 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
     const f = formato();
     el.style.setProperty('--vid-ar', `${f.ancho} / ${f.alto}`);
     el.style.setProperty('--vid-w', f.ancho);
+    // El cartel se pinta al preparar la sección. El archivo de vídeo se
+    // solicita después, al entrar en la vista.
+    if (/\.webm$/.test(f.src)) {
+      const poster = f.src.replace(/\.webm$/, '.webp');
+      if (v.getAttribute('poster') !== poster) v.poster = poster;
+    }
     if (!cargado) return;
     const src = new URL(f.src, location.href).href;
     // el primer fotograma en WebP (pocos KB) tapa la caja mientras el video llega: sin el quedaba vacia
-    if (v.src !== src) { if (/\.webm$/.test(f.src)) v.poster = f.src.replace(/\.webm$/, '.webp'); v.src = src; }
+    if (v.src !== src) v.src = src;
   };
   const sync = () => {
     const on = abierto && viendo && !document.hidden;
@@ -71,7 +77,7 @@ export function demoVideo(el, datos, { mq = '(max-width: 860px)', clase = '', ob
   document.addEventListener('visibilitychange', sync);
   // se precarga una pantalla antes de verse
   alAcercarse(observar, () => { if (!cargado) { cargado = true; v.preload = 'auto'; poner(); } return esperaMedia(v); }, 2.5);
-  new IntersectionObserver(([e]) => { viendo = e.isIntersecting; sync(); }, { threshold: 0 }).observe(observar);
+  new IntersectionObserver(([e]) => { viendo = e.isIntersecting; sync(); }, { rootMargin: '-2px 0px', threshold: 0 }).observe(observar);
   return {
     video: v,
     formato,

@@ -675,7 +675,9 @@ export function dibujos({ cards, reduce }) {
     if (!make || !box) continue;
     box.textContent = '';
     // grabado como video (herramientas/grabar/dibujos.cjs): el navegador solo lo decodifica
-    const rec = usar('dibujo-' + card.dataset.open);
+    // En pantallas pequeñas las cuatro ilustraciones originales caben en
+    // lienzos diminutos y no compiten con la sección elegida por la conexión.
+    const rec = !matchMedia('(max-width: 760px)').matches && usar('dibujo-' + card.dataset.open);
     if (rec) { demoVideo(box, rec, { porProporcion: true }); continue; }
     const cv = box.appendChild(document.createElement('canvas'));
     const g = cv.getContext('2d');
@@ -735,6 +737,7 @@ export function dibujos({ cards, reduce }) {
     }
   };
   const frame = now => {
+    if (now - last < 32) { raf = requestAnimationFrame(frame); return; }
     t += Math.min(0.1, (now - last) / 1000);
     last = now;
     const a = dbg && performance.now();
