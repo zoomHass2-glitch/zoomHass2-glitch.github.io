@@ -33,18 +33,51 @@ function listenTimeout() {
   if (panel.dataset.mode !== 'listening') return;
   silence = setTimeout(()=>stop(tr('Llamada finalizada por inactividad.', 'Call ended due to inactivity.')),22000);
 }
+// El orbe es el mismo de la pantalla de carga: siempre en movimiento, cambiando de forma cada 1,3 s,
+// con los colores de Automatización. La voz solo lo acelera y lo hincha; la imagen fija queda de respaldo.
+let orbe = null;
+function orbeVivo() {
+  if (orbe !== null) return;
+  orbe = false;
+  const img = orb.querySelector('img');
+  if (reduced.matches || !window.Worker || !HTMLCanvasElement.prototype.transferControlToOffscreen) return;
+  try {
+    const cv = document.createElement('canvas');
+    cv.className = 'ld-orb voz-vivo';
+    orb.prepend(cv);
+    const off = cv.transferControlToOffscreen();
+    const w = new Worker('/js/orbe-worker.js?v=2');
+    w.onmessage = e => { if (e.data === 'pinta') orb.classList.add('voz-gl'); if (e.data === 'sin-gl') cv.remove(); };
+    w.onerror = () => cv.remove();
+    w.postMessage({ canvas: off, px: cv.clientWidth || img?.clientWidth || 300, escala: Math.min(devicePixelRatio || 1, 1.5),
+      col: [.42,.14,.10, .90,.35,.28, 1,.61,.48, 1,.95,.87] }, [off]);
+    addEventListener('resize', () => w.postMessage({ px: cv.clientWidth }), { passive: true });
+    addEventListener('pointermove', e => {
+      if (!visible) return;
+      const b = cv.getBoundingClientRect();
+      w.postMessage({ m: [((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2] });
+    }, { passive: true });
+    orbe = w;
+  } catch { orbe = false; }
+}
+const orbeDice = msg => { if (orbe) orbe.postMessage(msg); };
 function resetMeter() {
   clearInterval(meter);
   level = 0;
   shell.style.removeProperty('--voice');
+  orbeDice({ v: 0 });
 }
 function meterStart() {
   resetMeter();
-  if (reduced.matches || !session || panel.dataset.mode !== 'speaking') return;
+  if (reduced.matches || !session || !/speaking|listening/.test(panel.dataset.mode)) return;
   meter = setInterval(()=>{
-    const amplitude = Math.min(1, Math.max(0,session?.getOutputVolume() || 0)*3.8);
+    const habla = panel.dataset.mode === 'speaking';
+    const raw = habla ? session?.getOutputVolume() : session?.getInputVolume?.() * .6;
+    const amplitude = Math.min(1, Math.max(0, raw || 0)*3.8);
     level += (amplitude-level)*(amplitude > level ? .72 : .34);
-    shell.style.setProperty('--voice',level.toFixed(3));
+    if (habla) shell.style.setProperty('--voice',level.toFixed(3));
+    else shell.style.removeProperty('--voice');
+    orbeDice({ v: +level.toFixed(3) });
   },40);
 }
 reduced.addEventListener('change',meterStart);
@@ -230,6 +263,8 @@ function sync() {
   if (visible === on) return;
   visible = on;
   panel.classList.toggle('voz-visible', on);
+  if (on) orbeVivo();
+  orbeDice({ pausa: !on || document.hidden });
   if (!on) { consent.close(); stop(); }
   mountWall();
   flip(on);
@@ -238,7 +273,7 @@ function sync() {
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
 sync();
 
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) stop(); });
+document.addEventListener('visibilitychange',()=>{ orbeDice({ pausa: document.hidden || !visible }); if(document.hidden) stop(); });
 window.addEventListener('pagehide',()=>stop());
 
 // Al abrir #lia las imágenes y fuentes de las pantallas anteriores pueden mover el bloque.

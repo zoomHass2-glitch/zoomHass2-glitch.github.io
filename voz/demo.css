@@ -56,6 +56,10 @@ html.deck .fondo-vista > .voz-muro {
 .voz-orbe {width:clamp(156px,32svh,322px);aspect-ratio:1;transform:scale(calc(1 + var(--voice,0)*.14))}
 .voz-orbe .ld-caja {width:100%;height:100%}
 .voz-orbe .ld-caja::before {content:none}
+.voz-orbe .ld-orb {position:absolute;inset:0;width:100%;height:100%}
+.voz-orbe .voz-vivo {opacity:0;transition:opacity .6s ease}
+.voz-orbe .voz-gl .voz-vivo {opacity:1}
+.voz-orbe .voz-gl img {opacity:0;transition:opacity .6s ease}
 .voz-content h3 {font:500 14px/1.3 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;margin:0;color:#ffc2b0}
 #lia .flow-h {text-align:center;margin:0 0 1svh}
 .voz-content [role=status] {font:500 clamp(15px,1.45vw,19px)/1.4 var(--f-ui);color:#ffe3da}

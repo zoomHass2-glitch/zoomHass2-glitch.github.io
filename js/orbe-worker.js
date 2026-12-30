@@ -82,12 +82,12 @@ function iniciar() {
 const tgt = new Float32Array(N * 4), cur = new Float32Array(N * 4), vel = new Float32Array(N * 4), out = new Float32Array(N * 4);
 const P = EST.piensa.slice();
 const dts = [], largos = [];
-let avisado = false, ph = 0, primero = true, last = 0, sx = 9, sy = 9, vivo = true;
+let avisado = false, ph = 0, primero = true, last = 0, sx = 9, sy = 9, vivo = true, parado = false, voz = 0, vozS = 0;
 const put = (i, x, y, r, w) => { tgt[i * 4] = x; tgt[i * 4 + 1] = y; tgt[i * 4 + 2] = r; tgt[i * 4 + 3] = w; };
 // el reloj del hilo puede ir desfasado del de la pagina: se cuenta desde el primer cuadro
 let base = 0;
 const cuadro = now => {
-  if (!vivo) return;
+  if (!vivo || parado) return;
   requestAnimationFrame(cuadro);
   if (!base) { base = now; last = now; }
   else if (dts.length < 2000) { dts.push(now - last); if (now - last > 80) largos.push([Math.round(last - base), Math.round(now - last)]); }
@@ -98,7 +98,9 @@ const cuadro = now => {
   const E = EST[estado];
   for (let k = 0; k < 5; k++) P[k] += (E[k] - P[k]) * ease(5);
   pulso *= Math.exp(-dt * 3);
-  ph += dt * P[0];
+  // la voz no sustituye el movimiento: lo acelera y lo hincha mientras suena
+  vozS += (voz - vozS) * (1 - Math.exp(-dt * (voz > vozS ? 18 : 6)));
+  ph += dt * (P[0] + vozS * 2.4);
   tgt.fill(0);
   // cambia de forma cada 1,3 s: los muelles funden una en otra
   FORMAS[Math.floor((t + t0) / 1300) % FORMAS.length](ph, P[1], put);
@@ -112,7 +114,7 @@ const cuadro = now => {
   for (let i = 0; i < N; i++) total += Math.max(0, cur[i * 4 + 3]);
   const lv = 0.5 + 0.5 * Math.sin(now / 500);
   const squash = mix(1, Math.min(1, 2.2 / Math.max(total, 0.001)), P[3]);
-  const sc = 1 + P[4] * lv * 0.22 + pulso * 0.2, gain = (P[2] + P[4] * lv * 0.35 + pulso * 0.5) * squash;
+  const sc = 1 + P[4] * lv * 0.22 + pulso * 0.2 + vozS * 0.3, gain = (P[2] + P[4] * lv * 0.35 + pulso * 0.5 + vozS * 0.7) * squash;
   sx += (mx - sx) * ease(8);
   sy += (my - sy) * ease(8);
   const pull = 0.35 * Math.max(0, 1 - Math.hypot(sx, sy) / 2.2);
@@ -184,11 +186,18 @@ onmessage = ({ data: d }) => {
   }
   if (d.canvas) {
     cv = d.canvas; px = d.px; escala = d.escala || 1; t0 = d.t0 || 0;
+    if (d.col) COL.splice(0, 12, ...d.col);
     if (!iniciar()) { postMessage('sin-gl'); return; }
     requestAnimationFrame(cuadro);
     return;
   }
   if (d.px) px = d.px;
+  if (typeof d.v === 'number') voz = Math.max(0, Math.min(1, d.v));
+  if (typeof d.pausa === 'boolean' && gl) {
+    const antes = parado;
+    parado = d.pausa;
+    if (antes && !parado && vivo) { last = performance.now(); requestAnimationFrame(cuadro); }
+  }
   if (d.m) { mx = d.m[0]; my = d.m[1]; }
   if (d.estado) {
     estado = d.estado;
