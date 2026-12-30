@@ -46,7 +46,7 @@ function orbeVivo() {
     cv.className = 'ld-orb voz-vivo';
     orb.prepend(cv);
     const off = cv.transferControlToOffscreen();
-    const w = new Worker('/js/orbe-worker.js?v=2');
+    const w = new Worker('/js/orbe-worker.js?v=3');
     w.onmessage = e => { if (e.data === 'pinta') orb.classList.add('voz-gl'); if (e.data === 'sin-gl') cv.remove(); };
     w.onerror = () => cv.remove();
     w.postMessage({ canvas: off, px: cv.clientWidth || img?.clientWidth || 300, escala: Math.min(devicePixelRatio || 1, 1.5),
@@ -58,9 +58,14 @@ function orbeVivo() {
       w.postMessage({ m: [((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2] });
     }, { passive: true });
     orbe = w;
+    orbeEstado();
   } catch { orbe = false; }
 }
 const orbeDice = msg => { if (orbe) orbe.postMessage(msg); };
+// cada fase de la llamada tiene su propio comportamiento del orbe; sin llamada sigue con su ciclo
+const ESTADO = { connecting: 'conecta', listening: 'escucha', speaking: 'habla' };
+const orbeEstado = () => orbeDice({ estado: ESTADO[panel.dataset.mode] || 'reposo' });
+new MutationObserver(orbeEstado).observe(panel, { attributes: true, attributeFilter: ['data-mode'] });
 function resetMeter() {
   clearInterval(meter);
   level = 0;

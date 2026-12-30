@@ -28,7 +28,12 @@ const FORMAS = [
   },
 ];
 // velocidad, energia, ganancia, recogida, reaccion
-const EST = { piensa: [1.6, 1, 1.1, 0, 0.15], listo: [0.3, 0, 1.25, 0.8, 0] };
+const EST = { piensa: [1.6, 1, 1.1, 0, 0.15], listo: [0.3, 0, 1.25, 0.8, 0],
+  // estados del agente de voz: reposo es el mismo ciclo de la carga; al conectar gira rapido en anillo, al
+  // escuchar se recoge y respira despacio, al hablar se suelta y cambia de forma mas a menudo
+  reposo: [1.6, 1, 1.1, 0, 0.15], conecta: [3.4, 1, 1.25, 0, 0.45], escucha: [0.75, 0.45, 1.05, 0.3, 0.28], habla: [2.1, 1, 1.2, 0, 0.1] };
+// milisegundos por forma, o forma fija
+const RITMO = { piensa: 1300, listo: 1300, reposo: 1300, conecta: 0, escucha: 2600, habla: 850 };
 const COL = [0.106, 0.165, 0.62, 0.169, 0.357, 1, 0.478, 0.663, 1, 0.925, 0.953, 1];
 
 function iniciar() {
@@ -82,7 +87,7 @@ function iniciar() {
 const tgt = new Float32Array(N * 4), cur = new Float32Array(N * 4), vel = new Float32Array(N * 4), out = new Float32Array(N * 4);
 const P = EST.piensa.slice();
 const dts = [], largos = [];
-let avisado = false, ph = 0, primero = true, last = 0, sx = 9, sy = 9, vivo = true, parado = false, voz = 0, vozS = 0;
+let avisado = false, ph = 0, primero = true, last = 0, sx = 9, sy = 9, vivo = true, parado = false, voz = 0, vozS = 0, fase = 0;
 const put = (i, x, y, r, w) => { tgt[i * 4] = x; tgt[i * 4 + 1] = y; tgt[i * 4 + 2] = r; tgt[i * 4 + 3] = w; };
 // el reloj del hilo puede ir desfasado del de la pagina: se cuenta desde el primer cuadro
 let base = 0;
@@ -103,7 +108,10 @@ const cuadro = now => {
   ph += dt * (P[0] + vozS * 2.4);
   tgt.fill(0);
   // cambia de forma cada 1,3 s: los muelles funden una en otra
-  FORMAS[Math.floor((t + t0) / 1300) % FORMAS.length](ph, P[1], put);
+  const ritmo = RITMO[estado] ?? 1300;
+  if (primero) fase = t0 / 1300;
+  if (ritmo) fase += (dt * 1000) / ritmo;
+  FORMAS[ritmo ? Math.floor(fase) % FORMAS.length : 0](ph, P[1], put);
   for (let i = 0; i < N * 4; i++) {
     if (primero) cur[i] = tgt[i];
     const kk = 90 + 70 * ((i >> 2) / N);
@@ -199,7 +207,8 @@ onmessage = ({ data: d }) => {
     if (antes && !parado && vivo) { last = performance.now(); requestAnimationFrame(cuadro); }
   }
   if (d.m) { mx = d.m[0]; my = d.m[1]; }
-  if (d.estado) {
+  if (d.estado && EST[d.estado]) {
+    if (d.estado !== estado && d.estado !== 'listo') pulso = Math.max(pulso, 0.6);
     estado = d.estado;
     if (estado === 'listo') {
       pulso = 1;
