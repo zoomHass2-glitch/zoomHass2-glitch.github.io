@@ -6,13 +6,15 @@ html.deck .fondo-vista > .voz-muro {
   --height:var(--voz-h,0px);
   --top:var(--voz-y,0px);
 }
+/* La banda sobresale --fade por arriba y por abajo: el fundido cae en el paso entre
+   pantallas y la pantalla del agente queda oscura de borde a borde. */
 .voz-muro::before,.voz-muro::after {
-  content:"";position:absolute;inset:0 0 auto;height:var(--top);
+  content:"";position:absolute;inset:0 0 auto;height:max(0px,calc(var(--top) - var(--fade)));
   background-image:var(--flutes);
 }
-.voz-muro::after {inset:calc(var(--top) + var(--height)) 0 0;height:auto}
+.voz-muro::after {inset:calc(var(--top) + var(--height) + var(--fade)) 0 0;height:auto}
 .voz-banda {
-  position:absolute;top:var(--top);height:var(--height);width:100%;left:0;
+  position:absolute;top:calc(var(--top) - var(--fade));height:calc(var(--height) + 2*var(--fade));width:100%;left:0;
   display:flex;overflow:hidden;
 }
 .voz-banda i {
@@ -24,9 +26,12 @@ html.deck .fondo-vista > .voz-muro {
   content:"";position:absolute;inset:0;backface-visibility:hidden;
 }
 .voz-banda i::before {background-image:var(--flutes)}
+/* Cara trasera: las mismas franjas bajo un velo que se desvanece arriba y abajo,
+   para que la banda se funda con el fondo en vez de cortarlo con un borde recto. */
+.voz-muro {--fade:clamp(48px,10svh,110px);--velo:linear-gradient(180deg,#1a0a0900,#1a0a098f var(--fade),#1a0a098f calc(100% - var(--fade)),#1a0a0900)}
 .voz-banda i::after {
   transform:rotateY(180deg);
-  background:linear-gradient(90deg,#1a0a0985,#1a0a0999 85%,#1a0a09ab);
+  background:var(--velo),var(--flutes);
 }
 .voz-muro.giro .voz-banda i {transform:rotateY(180deg)}
 .voz-banda::before {
@@ -36,6 +41,10 @@ html.deck .fondo-vista > .voz-muro {
 }
 .giro .voz-banda::before {opacity:1}
 .giro .voz-banda::before {backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.voz-banda::before {
+  -webkit-mask:linear-gradient(180deg,#0000,#000 var(--fade),#000 calc(100% - var(--fade)),#0000);
+  mask:linear-gradient(180deg,#0000,#000 var(--fade),#000 calc(100% - var(--fade)),#0000);
+}
 .voz-panel {
   max-width:980px;margin:auto;text-align:center;color:#fff4ed;
   padding:clamp(12px,3svh,42px) 10px;
@@ -94,7 +103,7 @@ dialog.voz-consent {
 .voz-muro:not(.giro) .voz-banda.quieta {background-image:var(--flutes)}
 .voz-muro.giro .voz-banda.quieta::after {
   content:"";position:absolute;inset:0;
-  background:linear-gradient(270deg,#1a0a0985,#1a0a0999 85%,#1a0a09ab) 0 0/16px 100%;
+  background:var(--velo),var(--flutes);
 }
 @media (max-width: 760px) {
   /* La cara posterior de las franjas ya tiene desenfoque. */
