@@ -29,11 +29,12 @@ const FORMAS = [
 ];
 // velocidad, energia, ganancia, recogida, reaccion
 const EST = { piensa: [1.6, 1, 1.1, 0, 0.15], listo: [0.3, 0, 1.25, 0.8, 0],
-  // estados del agente de voz: reposo es el mismo ciclo de la carga; al conectar gira rapido en anillo, al
-  // escuchar se recoge y respira despacio, al hablar se suelta y cambia de forma mas a menudo
-  reposo: [1.6, 1, 1.1, 0, 0.15], conecta: [3.4, 1, 1.25, 0, 0.45], escucha: [0.75, 0.45, 1.05, 0.3, 0.28], habla: [2.1, 1, 1.2, 0, 0.1] };
-// milisegundos por forma, o forma fija
-const RITMO = { piensa: 1300, listo: 1300, reposo: 1300, conecta: 0, escucha: 2600, habla: 850 };
+  // estados del agente de voz: cada situacion tiene UNA forma fija, sin ciclar. Reposo: anillo lento;
+  // conectando: el mismo anillo rapido (indicador de carga); escuchando: el ocho recogido; hablando: las
+  // tres orbitas, empujadas por la voz
+  reposo: [0.8, 1, 1.1, 0, 0.12], conecta: [3.4, 1, 1.25, 0, 0.3], escucha: [0.7, 0.5, 1.05, 0.25, 0.25], habla: [1.8, 1, 1.2, 0, 0.1] };
+// forma fija por estado del agente; la carga (piensa, listo) cambia de forma cada 1,3 s
+const FIJA = { reposo: 0, conecta: 0, escucha: 1, habla: 2 };
 const COL = [0.106, 0.165, 0.62, 0.169, 0.357, 1, 0.478, 0.663, 1, 0.925, 0.953, 1];
 
 function iniciar() {
@@ -108,10 +109,9 @@ const cuadro = now => {
   ph += dt * (P[0] + vozS * 2.4);
   tgt.fill(0);
   // cambia de forma cada 1,3 s: los muelles funden una en otra
-  const ritmo = RITMO[estado] ?? 1300;
   if (primero) fase = t0 / 1300;
-  if (ritmo) fase += (dt * 1000) / ritmo;
-  FORMAS[ritmo ? Math.floor(fase) % FORMAS.length : 0](ph, P[1], put);
+  fase += (dt * 1000) / 1300;
+  FORMAS[estado in FIJA ? FIJA[estado] : Math.floor(fase) % FORMAS.length](ph, P[1], put);
   for (let i = 0; i < N * 4; i++) {
     if (primero) cur[i] = tgt[i];
     const kk = 90 + 70 * ((i >> 2) / N);
