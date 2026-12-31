@@ -1,23 +1,33 @@
-// Pantalla de venta de Lía: subtítulos que salen del orbe, ficha del cliente que se rellena sola
-// y agenda que bloquea la cita. La alimentan las herramientas del agente (guardar_dato,
-// mostrar_agenda, agendar_cita) y, si el agente aún no las tiene, lo que se dice en la llamada.
+// Pantalla de venta de Lía: subtítulos que salen del orbe, ficha del lead que se califica sola
+// y agenda que bloquea la reunión. La alimentan las herramientas del agente (guardar_dato,
+// mostrar_agenda, agendar_cita, calificar_lead), la llamada grabada (voz/llamada.js) y, si el
+// agente aún no llama a las herramientas, lo que se dice en la llamada.
 const TXT = {
-  es: { ficha: 'Ficha del cliente', capt: 'Capturando', crm: 'En el CRM', agenda: 'Agenda', semana: 'Próximos días',
+  es: { ficha: 'Ficha del lead', capt: 'En llamada', crm: 'En el CRM', agenda: 'Agenda', semana: 'Próximos días',
     reservada: 'Reservada', pendiente: 'Hassiel te confirma la hora', lia: 'Lía', tu: 'Tú', ocupado: 'ocupado',
-    vivo: 'En vivo', sim: 'Simulación', resp: 'respuesta', interes: 'Interés', niveles: { bajo: 'Bajo', medio: 'Medio', alto: 'Alto' },
-    campos: { nombre: 'Nombre', empresa: 'Negocio', necesidad: 'Necesidad', contacto: 'Contacto', cita: 'Cita' },
+    vivo: 'En vivo', sim: 'Grabación', resp: 'respuesta', califica: 'Calificación', niveles: { bajo: 'Frío', medio: 'Templado', alto: 'Caliente' },
+    campos: { nombre: 'Nombre', empresa: 'Negocio', necesidad: 'Dolor principal', volumen: 'Sin contestar', ausencias: 'Inasistencia',
+      decisor: 'Decisor', impacto: 'Impacto', contacto: 'Contacto', cita: 'Reunión' },
+    crit: { necesidad: 'Necesidad', decisor: 'Decisor', impacto: 'Impacto', cita: 'Fecha' },
     dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], diasL: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
     mesesL: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'] },
-  en: { ficha: 'Lead card', capt: 'Capturing', crm: 'In CRM', agenda: 'Calendar', semana: 'Next days',
+  en: { ficha: 'Lead card', capt: 'On call', crm: 'In CRM', agenda: 'Calendar', semana: 'Next days',
     reservada: 'Booked', pendiente: 'Hassiel will confirm the time', lia: 'Lía', tu: 'You', ocupado: 'busy',
-    vivo: 'Live', sim: 'Simulation', resp: 'response', interes: 'Intent', niveles: { bajo: 'Low', medio: 'Medium', alto: 'High' },
-    campos: { nombre: 'Name', empresa: 'Business', necesidad: 'Need', contacto: 'Contact', cita: 'Meeting' },
+    vivo: 'Live', sim: 'Recording', resp: 'response', califica: 'Lead score', niveles: { bajo: 'Cold', medio: 'Warm', alto: 'Hot' },
+    campos: { nombre: 'Name', empresa: 'Business', necesidad: 'Main pain', volumen: 'Missed calls', ausencias: 'No-shows',
+      decisor: 'Authority', impacto: 'Impact', contacto: 'Contact', cita: 'Meeting' },
+    crit: { necesidad: 'Need', decisor: 'Authority', impacto: 'Impact', cita: 'Timing' },
     dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], diasL: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     mesesL: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] }
 };
-const CAMPOS = ['nombre', 'empresa', 'necesidad', 'contacto', 'cita'];
+// lo que Lía averigua en la llamada; cada dato suma a la calificación del lead
+const CAMPOS = ['nombre', 'empresa', 'necesidad', 'volumen', 'ausencias', 'decisor', 'impacto', 'contacto', 'cita'];
+const METRICAS = ['volumen', 'ausencias', 'decisor', 'impacto'];
+// suma 92: el lead solo pasa a caliente cuando hay reunión en la agenda (frío hasta saber qué le duele, templado al medir el problema)
+const PESO = { nombre: 4, empresa: 4, necesidad: 18, volumen: 8, ausencias: 6, decisor: 14, impacto: 14, contacto: 4, cita: 20 };
+const CRITERIOS = ['necesidad', 'decisor', 'impacto', 'cita'];
 const HORAS = ['09:00', '10:30', '12:00', '15:00', '16:30'];
 const GLIFOS = '01<>/+*#=:%アカサタナハマヤラワ';
 const SEMANA = [
@@ -118,45 +128,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     el._d = requestAnimationFrame(paso);
   }
 
-  // ---------- sonido: interfaz discreta, sintetizada, solo durante la llamada ----------
-  let ac = null;
-  function activa() {
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { ac = null; }
-  }
-  function tono(f, dur, vol = 0.035, tipo = 'sine', cuando = 0, f2) {
-    if (!ac || ac.state !== 'running') return;
-    const t = ac.currentTime + cuando, o = ac.createOscillator(), g = ac.createGain();
-    o.type = tipo;
-    o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ac.destination);
-    o.start(t);
-    o.stop(t + dur + 0.02);
-  }
-  function soplo(dur = 0.45, vol = 0.03) {
-    if (!ac || ac.state !== 'running') return;
-    const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = b;
-    f.type = 'bandpass';
-    f.Q.value = 1.4;
-    f.frequency.setValueAtTime(600, ac.currentTime);
-    f.frequency.exponentialRampToValueAtTime(3200, ac.currentTime + dur);
-    g.gain.value = vol;
-    s.connect(f).connect(g).connect(ac.destination);
-    s.start();
-  }
-  const suena = {
-    abre: () => soplo(0.5, 0.028),
-    dato: () => { tono(1320, 0.07, 0.03, 'triangle'); tono(1980, 0.09, 0.018, 'sine', 0.05); },
-    ofrece: () => [0, 0.07, 0.14].forEach((c, i) => tono(880 + i * 220, 0.08, 0.018, 'sine', c)),
-    cita: () => { tono(660, 0.5, 0.035, 'sine'); tono(990, 0.6, 0.03, 'sine', 0.09); tono(1320, 0.7, 0.022, 'sine', 0.18); },
-    envia: () => { soplo(0.35, 0.022); tono(520, 0.25, 0.025, 'triangle', 0.05, 1560); }
-  };
+  // la interfaz no suena: todo lo que se oye es la llamada (voces, tono y línea), como en una grabación real
 
   // ---------- subtítulos ----------
   let cola = [], reloj = 0, linea = null, ritmo = 330;
@@ -186,7 +158,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
   }
   function muestra(w) {
     if (!w.isConnected || w.classList.contains('ve')) return;
-    lanza(w.getBoundingClientRect(), w.classList.contains('dato') ? 7 : 3);
+    if (w.classList.contains('dato')) lanza(w.getBoundingClientRect(), 5);
     linea?.querySelector('.ahora')?.classList.remove('ahora');
     w.classList.add('ve', 'ahora');
     cola = cola.filter(x => x !== w);
@@ -293,6 +265,82 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     }
     return out;
   }
+  // monta la línea de subtítulo: cada palabra es una pieza que recuerda dónde empieza en el texto
+  function construye(quien, texto, deCola, etiqueta) {
+    if (oido) { oido.remove(); oido = null; }
+    const L_ = L();
+    for (const p of subs.querySelectorAll('.sub')) { if (p.classList.contains('viejo')) p.remove(); else p.classList.add('viejo'); }
+    linea = document.createElement('p');
+    linea.className = 'sub ' + quien + (deCola ? ' cont' : '');
+    const tag = document.createElement('b');
+    tag.textContent = etiqueta || (quien === 'lia' ? L_.lia : L_.tu);
+    linea.append(tag);
+    const piezas = [];
+    const pieza = (txt, tipo, o) => {
+      const w = document.createElement('span');
+      w.className = 'w' + (tipo ? ' ' + tipo : '');
+      w._n = txt.split(/\s+/).length;
+      w._o = o;
+      // correos y teléfonos se ven enmascarados también en los subtítulos
+      if (tipo === 'dato' && (/@/.test(txt) || /^\+?\d[\d\s-]{6,}\d$/.test(txt))) { w.dataset.raw = txt; w.textContent = oculta(txt, 'contacto'); }
+      else w.textContent = txt;
+      linea.append(w);
+      cola.push(w);
+      piezas.push(w);
+    };
+    const libre = (txt, o) => { for (const m of txt.matchAll(/\s+|\S+/g)) /^\s/.test(m[0]) ? linea.append(m[0]) : pieza(m[0], '', o + m.index); };
+    let pos = 0;
+    for (const [a, b, tipo] of marca(texto)) {
+      libre(texto.slice(pos, a), pos);
+      // signos pegados al final del bloque quedan fuera del resaltado
+      const blo = texto.slice(a, b).replace(/[.,;:?!]+$/, '');
+      pieza(blo, tipo, a);
+      pos = a + blo.length;
+    }
+    libre(texto.slice(pos), pos);
+    subs.append(linea);
+    encaja();
+    return piezas;
+  }
+  // Ningún subtítulo se corta a media línea. La caja mide una línea de la frase anterior y tres de la
+  // actual (demo.css); si con los tamaños finales no caben, la anterior se retira entera.
+  let relojEncaje;
+  function encaja() {
+    clearTimeout(relojEncaje);
+    const viejo = subs.querySelector('.sub.viejo');
+    if (!viejo) return;
+    const prueba = () => { if (viejo.isConnected && subs.scrollHeight - subs.clientHeight > 2) viejo.classList.add('fuera'); };
+    prueba();
+    relojEncaje = setTimeout(prueba, 480);   // otra vez cuando la anterior termina de encoger
+  }
+  // llamada grabada: el texto llega con el instante en que suena cada palabra (ms desde que empieza la frase)
+  let relojesSincro = [];
+  function sincro(quien, texto, ms, etiqueta) {
+    relojesSincro.forEach(clearTimeout); relojesSincro = [];
+    vacia(); pendientes = [];
+    const trozos = trocea(texto);
+    let base = 0;
+    trozos.forEach((tz, k) => {
+      const ini = ms[base] || 0, b = base;
+      const entra = () => {
+        if (k) vacia();
+        const piezas = construye(quien, tz, k > 0, etiqueta);
+        if (quieto()) return vacia();
+        const starts = [...tz.matchAll(/\S+/g)].map(m => m.index);
+        for (const w of piezas) {
+          let i = 0;
+          while (i + 1 < starts.length && starts[i + 1] <= w._o) i++;
+          const t = Math.max(0, (ms[b + i] ?? ini) - ini);
+          relojesSincro.push(setTimeout(() => {
+            if (quien === 'lia') muestra(w);
+            else { linea?.querySelector('.ahora')?.classList.remove('ahora'); w.classList.add('ve', 'ahora'); cola = cola.filter(x => x !== w); }
+          }, t));
+        }
+      };
+      if (ini) relojesSincro.push(setTimeout(entra, ini)); else entra();
+      base += tz.split(/\s+/).length;
+    });
+  }
   function dice(quien, texto, deCola) {
     texto = (texto || '').trim();
     // el reconocedor a veces devuelve solo "..." cuando oye ruido: no es una frase
@@ -304,36 +352,8 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       texto = uno;
     }
     if (quien !== 'lia') suelta(); else vacia();
-    if (oido) { oido.remove(); oido = null; }
     if (quien !== 'lia') { tiempos = []; enPalabra = false; }
-    const L_ = L();
-    for (const p of subs.querySelectorAll('.sub')) { if (p.classList.contains('viejo')) p.remove(); else p.classList.add('viejo'); }
-    linea = document.createElement('p');
-    linea.className = 'sub ' + quien + (deCola ? ' cont' : '');
-    const tag = document.createElement('b');
-    tag.textContent = quien === 'lia' ? L_.lia : L_.tu;
-    linea.append(tag);
-    const pieza = (txt, tipo) => {
-      const w = document.createElement('span');
-      w.className = 'w' + (tipo ? ' ' + tipo : '');
-      w._n = txt.split(/\s+/).length;
-      // correos y teléfonos se ven enmascarados también en los subtítulos
-      if (tipo === 'dato' && (/@/.test(txt) || /^\+?\d[\d\s-]{6,}\d$/.test(txt))) { w.dataset.raw = txt; w.textContent = oculta(txt, 'contacto'); }
-      else w.textContent = txt;
-      linea.append(w);
-      cola.push(w);
-    };
-    const libre = txt => { for (const t of txt.split(/(\s+)/)) if (t) /^\s+$/.test(t) ? linea.append(t) : pieza(t); };
-    let pos = 0;
-    for (const [a, b, tipo] of marca(texto)) {
-      libre(texto.slice(pos, a));
-      // signos pegados al final del bloque quedan fuera del resaltado
-      const blo = texto.slice(a, b).replace(/[.,;:?!]+$/, '');
-      pieza(blo, tipo);
-      pos = a + blo.length;
-    }
-    libre(texto.slice(pos));
-    subs.append(linea);
+    construye(quien, texto, deCola);
     ritmo = quien === 'lia' ? 320 : 85;
     if (quieto()) return vacia();
     if (quien !== 'lia') return sigue(0);
@@ -364,7 +384,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       const w = cola.find(x => !x._hora);
       if (!w) return;
       if (esLia) muestra(w);
-      else { lanza(w.getBoundingClientRect(), w.classList.contains('dato') ? 7 : 3); w.classList.add('ve'); cola = cola.filter(x => x !== w); }
+      else { if (w.classList.contains('dato')) lanza(w.getBoundingClientRect(), 5); w.classList.add('ve'); cola = cola.filter(x => x !== w); }
       if (cola.length) sigue(ritmo * (/[.,;:?!]$/.test(w.textContent) ? 1.8 : 1));
     }, espera);
   }
@@ -398,57 +418,131 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     tele.classList.add('on');
   }
 
-  // ---------- ficha del cliente ----------
-  let datos = {}, abierta = false;
-  const ICONOS = {
-    necesidad: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
-    contacto: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/>',
-    cita: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'
-  };
+  // ---------- ficha del lead: quién es, qué le duele, cuánto le cuesta y cómo de caliente está ----------
+  let datos = {}, abierta = false, nota = 0, notaFija = null;
+  const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.8 8.4 2.7 2.7 5.7-6"/></svg>';
+  const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
   function montaFicha() {
     const L_ = L();
     ficha.innerHTML = `<div class="voz-cab"><h4></h4><span class="voz-est"></span></div>
-      <div class="voz-quien"><span class="voz-av" aria-hidden="true"></span><p data-campo="nombre"><span class="val"></span></p><p data-campo="empresa"><span class="val"></span></p></div>
-      <ul class="voz-filas"></ul>
-      <div class="voz-interes" hidden><span class="et"></span><span class="barra"><i></i><i></i><i></i></span><b></b><small></small></div>
-      <div class="voz-prog"><i></i></div>`;
-    ficha.querySelector('.voz-interes .et').textContent = L_.interes;
+      <div class="voz-quien"><span class="voz-av" aria-hidden="true"></span>
+        <p data-campo="nombre"><span class="val"></span></p><p data-campo="empresa"><span class="val"></span></p>
+        <p data-campo="contacto"><span class="val"></span><i class="ok">${CHECK}</i></p></div>
+      <div class="voz-fila" data-campo="necesidad"><small></small><span class="val"></span></div>
+      <div class="voz-metr"></div>
+      <div class="voz-score"><div class="sc-top"><span class="sc-et"></span><b class="sc-n">0</b><small>/100</small><span class="sc-nivel"></span></div>
+        <div class="sc-barra"><i></i></div><ul class="sc-crit"></ul><p class="sc-motivo"></p></div>
+      <div class="voz-fila voz-reunion" data-campo="cita"><span class="ico">${CAL}</span><div><small></small><span class="val"></span></div></div>`;
     ficha.querySelector('h4').textContent = L_.ficha;
     ficha.querySelector('.voz-est').textContent = L_.capt;
-    ficha.querySelector('[data-campo=nombre]').setAttribute('aria-label', L_.campos.nombre);
-    ficha.querySelector('[data-campo=empresa]').setAttribute('aria-label', L_.campos.empresa);
-    const ul = ficha.querySelector('.voz-filas');
-    for (const c of ['necesidad', 'contacto', 'cita']) {
-      const fila = document.createElement('li');
-      fila.dataset.campo = c;
-      fila.innerHTML = `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONOS[c]}</svg></span><div><small></small><span class="val"></span></div>`;
-      fila.querySelector('small').textContent = L_.campos[c];
-      ul.append(fila);
+    for (const c of ['nombre', 'empresa', 'contacto']) ficha.querySelector(`[data-campo=${c}]`).setAttribute('aria-label', L_.campos[c]);
+    ficha.querySelector('[data-campo=necesidad] small').textContent = L_.campos.necesidad;
+    ficha.querySelector('[data-campo=cita] small').textContent = L_.campos.cita;
+    const metr = ficha.querySelector('.voz-metr');
+    for (const c of METRICAS) {
+      const d = document.createElement('div');
+      d.dataset.campo = c;
+      d.innerHTML = '<small></small><span class="val"></span>';
+      d.querySelector('small').textContent = L_.campos[c];
+      metr.append(d);
     }
+    ficha.querySelector('.sc-et').textContent = L_.califica;
+    const ul = ficha.querySelector('.sc-crit');
+    for (const c of CRITERIOS) {
+      const li = document.createElement('li');
+      li.dataset.c = c;
+      li.innerHTML = CHECK + '<span></span>';
+      li.querySelector('span').textContent = L_.crit[c];
+      ul.append(li);
+    }
+    nota = 0;
+    puntua();
   }
   function abreFicha() {
     if (abierta) return;
     abierta = true;
     montaFicha();
     ficha.classList.add('on');
-    suena.abre();
     panel.classList.add('voz-con-hud');
   }
   function oculta(valor, campo) {
     if (campo !== 'contacto') return valor;
     if (/@/.test(valor)) return valor.replace(/^(.{2})[^@]*(@.).*?(\.[\w]+)$/, '$1•••$2•••$3');
-    const d = valor.replace(/\D/g, '');
-    return d.length > 6 ? d.slice(0, 3) + ' ••• ' + d.slice(-4) : valor;
+    const pre = (valor.match(/^[^\d+]*/) || [''])[0], d = valor.replace(/\D/g, '');
+    return d.length > 6 ? pre + d.slice(0, 3) + ' ••• ' + d.slice(-4) : valor;
   }
+  // "RD$ 162,500 al mes" se pinta como cifra grande y su unidad; "Sí, es la dueña" igual, con el sí grande
+  function cifra(valor) {
+    const m = valor.match(/^((?:RD\$|US\$|\$|€)?\s?\d[\d.,]*\s?%?)\s*(.*)$/) || valor.match(/^(s[ií]|yes|no)[,.]?\s+(.*)$/i);
+    return m ? [m[1].trim(), m[2]] : null;
+  }
+  // las cifras cuentan desde donde estaban hasta su valor, con separador de miles
+  function numero(el, txt, desde = 0, ms = 900) {
+    const m = String(txt).match(/^(\D*)(\d[\d.,]*)(.*)$/);
+    cancelAnimationFrame(el._c);
+    if (!m || quieto()) { el.textContent = txt; return; }
+    const fin = +m[2].replace(/[.,]/g, ''), sep = /,\d{3}/.test(m[2]) ? ',' : /\.\d{3}/.test(m[2]) ? '.' : '';
+    const fmt = n => sep ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep) : String(n);
+    const t0 = performance.now();
+    const paso = t => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = m[1] + fmt(Math.round(desde + (fin - desde) * e)) + m[3];
+      if (k < 1) el._c = requestAnimationFrame(paso);
+    };
+    el._c = requestAnimationFrame(paso);
+  }
+  function pintaDato(campo, caja, visible) {
+    const c = METRICAS.includes(campo) && cifra(visible);
+    if (c) {
+      caja.innerHTML = '<b></b> <span></span>';
+      numero(caja.querySelector('b'), c[0]);
+      caja.querySelector('span').textContent = c[1];
+    } else descifra(caja, visible, 620);
+    if (campo === 'nombre') {
+      const av = ficha.querySelector('.voz-av'), ini = document.createElement('span');
+      ini.textContent = visible.split(/\s+/).filter(x => x && !/\.$/.test(x)).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+      av.replaceChildren(ini);
+      av.classList.add('lleno');
+    }
+  }
+  // la calificación sale de lo averiguado: cada dato pesa, y la propia Lía puede fijarla
+  function puntua() {
+    const el = ficha.querySelector('.sc-n');
+    if (!abierta || !el) return;
+    const n = notaFija ?? CAMPOS.reduce((s, c) => s + (datos[c] ? PESO[c] : 0), 0);
+    if (n !== nota || el.textContent === '0') numero(el, String(n), nota, 900);
+    nota = n;
+    ficha.querySelector('.sc-barra i').style.transform = `scaleX(${n / 100})`;
+    const nivel = n >= 75 ? 'alto' : n >= 40 ? 'medio' : 'bajo', sc = ficha.querySelector('.voz-score');
+    if (sc.dataset.nivel !== nivel) { sc.dataset.nivel = nivel; descifra(sc.querySelector('.sc-nivel'), L().niveles[nivel], 400); }
+    for (const li of ficha.querySelectorAll('.sc-crit li')) li.classList.toggle('on', !!datos[li.dataset.c]);
+  }
+  // datos que ya estaban en la lista de prospección: entran sin volar, como al abrir la ficha en el CRM
+  function prellena(obj) {
+    abreFicha();
+    for (const [campo, valor] of Object.entries(obj)) {
+      if (!CAMPOS.includes(campo) || !valor) continue;
+      datos[campo] = valor;
+      const fila = ficha.querySelector(`[data-campo="${campo}"]`);
+      fila.classList.add('lleno');
+      pintaDato(campo, fila.querySelector('.val'), oculta(valor, campo));
+    }
+    puntua();
+  }
+  function confirma(campo) { ficha.querySelector(`[data-campo="${campo}"]`)?.classList.add('verificado'); }
   function busca(valor) {
     const claves = valor.split(/\s+/).map(normal).filter(x => x.length > 1);
     const ws = [...subs.querySelectorAll('.w')].reverse();
     const txt = w => normal(w.dataset.raw || w.textContent);
     return ws.filter(w => claves.includes(txt(w)) || (claves.length === 1 && txt(w).includes(claves[0]) && claves[0].length > 4));
   }
-  function guarda(campo, valor) {
-    campo = { name: 'nombre', business: 'empresa', company: 'empresa', negocio: 'empresa', need: 'necesidad', contact: 'contacto',
-      email: 'contacto', correo: 'contacto', telefono: 'contacto', whatsapp: 'contacto', phone: 'contacto' }[campo] || campo;
+  const ALIAS = { name: 'nombre', business: 'empresa', company: 'empresa', negocio: 'empresa', need: 'necesidad', pain: 'necesidad', dolor: 'necesidad',
+    volume: 'volumen', calls: 'volumen', llamadas: 'volumen', noshows: 'ausencias', no_shows: 'ausencias', inasistencia: 'ausencias',
+    authority: 'decisor', decision_maker: 'decisor', impact: 'impacto', budget: 'impacto', perdida: 'impacto', contact: 'contacto',
+    email: 'contacto', correo: 'contacto', telefono: 'contacto', whatsapp: 'contacto', phone: 'contacto', meeting: 'cita', reunion: 'cita' };
+  // desde: de dónde sale volando el dato (una palabra del subtítulo, una cifra de otra tarjeta o el orbe)
+  function guarda(campo, valor, desde) {
+    campo = ALIAS[campo] || campo;
     valor = String(valor || '').trim().slice(0, 80);
     if (!CAMPOS.includes(campo) || !valor || datos[campo] === valor) return false;
     abreFicha();
@@ -456,39 +550,28 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     const fila = ficha.querySelector(`[data-campo="${campo}"]`);
     const caja = fila.querySelector('.val');
     const visible = oculta(valor, campo);
-    const fuente = campo === 'cita' ? null : busca(valor);
+    const fuente = desde || campo === 'cita' ? null : busca(valor);
     fuente?.forEach(w => w.classList.add('dato', 'cogido'));
-    const r = fuente?.length ? fuente[0].getBoundingClientRect() : null;
+    const r = desde || (fuente?.length ? fuente[0].getBoundingClientRect() : null);
     vuela(visible, r, caja.parentNode.getBoundingClientRect(), () => {
       fila.classList.add('lleno');
-      suena.dato();
-      descifra(caja, visible, 620);
-      if (campo === 'nombre') {
-        const av = ficha.querySelector('.voz-av'), ini = document.createElement('span');
-        ini.textContent = valor.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
-        av.replaceChildren(ini);
-        av.classList.add('lleno');
-      }
+      pintaDato(campo, caja, visible);
+      puntua();
     });
-    const n = CAMPOS.filter(c => datos[c]).length;
-    ficha.querySelector('.voz-prog i').style.transform = `scaleX(${n / CAMPOS.length})`;
     return true;
   }
-  // la propia Lía califica el lead: medidor de tres tramos y el motivo en una línea
+  // la propia Lía puede calificar el lead: fija la nota y deja el motivo en una línea
   function califica(nivel, motivo) {
     nivel = String(nivel || '').toLowerCase();
-    nivel = { high: 'alto', medium: 'medio', low: 'bajo', alta: 'alto', media: 'medio', baja: 'bajo' }[nivel] || nivel;
-    const n = { bajo: 1, medio: 2, alto: 3 }[nivel];
+    nivel = { high: 'alto', medium: 'medio', low: 'bajo', alta: 'alto', media: 'medio', baja: 'bajo', hot: 'alto', warm: 'medio', cold: 'bajo',
+      caliente: 'alto', templado: 'medio', frio: 'bajo', 'frío': 'bajo' }[nivel] || nivel;
+    const n = { bajo: 28, medio: 55, alto: 86 }[nivel];
     if (!n) return false;
     abreFicha();
-    const caja = ficha.querySelector('.voz-interes');
-    caja.hidden = false;
-    caja.dataset.n = n;
-    caja.querySelectorAll('.barra i').forEach((b, i) => b.classList.toggle('on', i < n));
-    descifra(caja.querySelector('b'), L().niveles[nivel], 500);
-    caja.querySelector('small').textContent = String(motivo || '').trim().slice(0, 90);
-    lanza(caja.getBoundingClientRect(), 12, null, true);
-    suena.dato();
+    notaFija = n;
+    puntua();
+    ficha.querySelector('.sc-motivo').textContent = String(motivo || '').trim().slice(0, 90);
+    lanza(ficha.querySelector('.voz-score').getBoundingClientRect(), 10, null, true);
     return true;
   }
   // el dato sale de la palabra dicha (o del orbe) y vuela a su casilla
@@ -563,9 +646,8 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       abreFicha();
       agenda.classList.add('on');
       panel.classList.add('voz-con-agenda');
-      suena.abre();
     }
-    if (ofrecer) { for (const h of huecos) h.el.classList.toggle('ofrecido', ofrecer.includes(h)); setTimeout(suena.ofrece, 700); }
+    if (ofrecer) for (const h of huecos) h.el.classList.toggle('ofrecido', ofrecer.includes(h));
   }
   function nombreHueco(h, largo) {
     const L_ = L();
@@ -603,6 +685,13 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     if (min != null) cand.sort((a, b) => Math.abs(aHora(a.hora) - min) - Math.abs(aHora(b.hora) - min));
     return cand.find(h => h.ok) || cand[0];
   }
+  // hueco concreto por día de la semana (0 domingo) y hora; en la llamada grabada se fuerza libre
+  function huecoFijo({ dia, hora }) {
+    abreAgenda();
+    const h = huecos.find(x => x.dia.getDay() === dia && x.hora === hora) || huecos.find(x => x.ok);
+    if (h && !h.ok) { h.ok = true; h.el.className = 'libre'; h.el.title = ''; }
+    return h;
+  }
   function agenda_(dia, hora, dado) {
     const h = dado || huecoDe(dia, hora);
     if (!h || elegido === h) return null;
@@ -618,9 +707,29 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     sello.querySelector('small').textContent = L_.pendiente;
     descifra(sello.querySelector('b'), sello.querySelector('b').textContent, 700);
     lanza(h.el.getBoundingClientRect(), 14, null, true);
-    suena.cita();
     setTimeout(() => guarda('cita', nombreHueco(h)), 650);
     return nombreHueco(h, true);
+  }
+
+  // ---------- tarjetas de cada escena de demostración ----------
+  const extras = [];
+  function tarjeta(lado, clase) {
+    const t = document.createElement('section');
+    t.className = `voz-card voz-${lado} ${clase}`;
+    hud.insertBefore(t, tele);
+    extras.push(t);
+    panel.classList.add('voz-con-hud');
+    requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('on')));
+    return t;
+  }
+  // la tarjeta se va hacia atrás y deja sitio a la siguiente
+  function cierra(t) {
+    if (!t) return;
+    const i = extras.indexOf(t);
+    if (i >= 0) extras.splice(i, 1);
+    t.classList.remove('on');
+    t.classList.add('sale');
+    setTimeout(() => t.remove(), quieto() ? 0 : 700);
   }
 
   // ---------- respaldo: leer la conversación si el agente no llama a las herramientas ----------
@@ -661,7 +770,10 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
 
   return {
     dice(quien, texto) { dice(quien, texto); escucha(quien, texto); },
-    corrige, corta, audio, oye, activa, telemetria,
+    corrige, corta, audio, oye, telemetria, tarjeta, cierra, sincro, capa: hud,
+    fx: { lanza, descifra, vuela, numero, quieto },
+    ficha: { prellena, guarda, confirma, califica, caja: campo => ficha.querySelector(`[data-campo="${campo}"] .val`) },
+    agenda: { ofrece: pares => { abreAgenda(); const hs = pares.map(p => huecoFijo(p)); abreAgenda(hs); return hs; }, reserva: p => agenda_(null, null, huecoFijo(p)) },
     herramientas: {
       guardar_dato: ({ campo, valor } = {}) => { conHerramientas = true; return guarda(String(campo || '').toLowerCase(), valor) ? 'Guardado en pantalla.' : 'Sin cambios.'; },
       mostrar_agenda: () => { conHerramientas = true; return 'Huecos libres en pantalla: ' + muestraAgenda() + '. Ofrece estos y no otros.'; },
@@ -673,14 +785,13 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       if (oido) { oido.remove(); oido = null; }
       tele.classList.remove('on');
       // llamada colgada: nada sigue parpadeando como si esperara
-      ficha.classList.add('terminada'); agenda.classList.add('terminada');
+      ficha.classList.add('terminada'); agenda.classList.add('terminada'); extras.forEach(t => t.classList.add('terminada'));
       if (!abierta) return;
       const est = ficha.querySelector('.voz-est');
       if (Object.keys(datos).length) {
         ficha.classList.add('enviada');
         const d = new Date(), id = '#HE-' + String(d.getTime()).slice(-4);
         descifra(est, `${L().crm} · ${id}`, 700);
-        suena.envia();
       }
     },
     limpia() {
@@ -693,7 +804,9 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       ficha.className = 'voz-card voz-ficha';
       agenda.className = 'voz-card voz-agenda';
       panel.classList.remove('voz-con-hud', 'voz-con-agenda');
-      datos = {}; abierta = false; dias = []; huecos = []; elegido = null; conHerramientas = false;
+      for (const t of extras.splice(0)) { t.classList.remove('on'); setTimeout(() => t.remove(), 900); }
+      datos = {}; abierta = false; dias = []; huecos = []; elegido = null; conHerramientas = false; nota = 0; notaFija = null;
+      relojesSincro.forEach(clearTimeout); relojesSincro = [];
       setTimeout(() => { if (!abierta) ficha.replaceChildren(); if (!dias.length) agenda.replaceChildren(); }, 600);
     }
   };

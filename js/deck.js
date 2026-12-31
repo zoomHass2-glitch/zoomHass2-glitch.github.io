@@ -642,7 +642,8 @@ export function deck({ bg, reduce, ensure }) {
     const w = e.target, s = w.parentNode;
     const h = Math.round(e.contentRect.height), antes = w._roH;
     w._roH = h;
-    if (antes === undefined || Math.abs(h - antes) < 3 || !s.classList.contains('is-near')) return;
+    // data-quieto: la pantalla está en mitad de una animación propia (la llamada de Lía) y no debe cambiar de escala
+    if (antes === undefined || Math.abs(h - antes) < 3 || !s.classList.contains('is-near') || s.hasAttribute('data-quieto')) return;
     solicitar(s, true);
   }));
   const watch = () => {

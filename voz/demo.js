@@ -1,24 +1,60 @@
-import { crearHud } from './hud.js?v=6';
+import { crearHud } from './hud.js?v=11';
+import { crearLlamada } from './llamada.js?v=4';
+import { VOCES } from './guion.js?v=1';
 const root = document.querySelector('.voz');
 const en = document.documentElement.lang.startsWith('en');
 const tr = (es, eng) => en ? eng : es;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const panel = root.querySelector('.voz-panel');
+const contenido = root.querySelector('.voz-content');
 const orb = root.querySelector('.voz-orbe .ld-caja');
-const call = root.querySelector('button');
+const call = root.querySelector('.voz-actions button');
 const language = root.querySelector('select');
 language.value = en ? 'en' : 'es';
 const label = call.querySelector('span');
 const status = root.querySelector('[role=status]');
-const initial = status.textContent;
-const idle = label.textContent;
 let session, pending, visible, meter, silence, duration, connectionDeadline;
 let level = 0;
-// Las voces viven en el agente: latina (es-MX) por defecto y nativa (en-US) en el preset de inglés.
-const VOZ = { es: 'Voz ES-MX', en: 'Voice EN-US', fr: 'Voix FR', 'pt-br': 'Voz PT-BR' };
-const sim = new URLSearchParams(location.search).get('lia') === 'sim';
-const hud = crearHud({ panel, contenido: root.querySelector('.voz-content'), orbe: root.querySelector('.voz-orbe'), idioma: () => language.value, reducido: reduced });
+const hud = crearHud({ panel, contenido, orbe: root.querySelector('.voz-orbe'), idioma: () => language.value, reducido: reduced });
 const shell = orb.parentElement;
+
+// ---------- reposo: qué hace Lía, en una frase, y las dos formas de verlo ----------
+// la llamada de ejemplo existe en español e inglés; francés y portugués la ven en el idioma de la página
+const idiomaMuestra = () => language.value === 'en' ? 'en' : language.value === 'es' ? 'es' : en ? 'en' : 'es';
+const titulo = contenido.querySelector(':scope > h3');
+titulo.innerHTML = tr('Hago las llamadas en frío <em>que nadie quiere hacer.</em>', 'I make the cold calls <em>nobody wants to make.</em>');
+const initial = tr('Escucha cómo llama a una clínica dental: pide permiso, descubre qué le cuesta dinero, lo pone en cifras y cierra la reunión.',
+  'Hear her call a dental clinic: she asks for permission, finds what is costing them money, puts a number on it and books the meeting.');
+status.textContent = initial;
+const ICO_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" fill="currentColor"/></svg>';
+const ICO_STOP = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>';
+const escuchar = document.createElement('button');
+escuchar.type = 'button';
+escuchar.className = 'btn btn-solid voz-play';
+escuchar.innerHTML = '<span class="ico"></span><span class="tx"></span><small></small>';
+const playDur = escuchar.querySelector('small');
+function pintaPlay(sonando) {
+  escuchar.querySelector('.ico').innerHTML = sonando ? ICO_STOP : ICO_PLAY;
+  escuchar.querySelector('.tx').textContent = sonando ? tr('Detener', 'Stop') : tr('Escuchar la llamada', 'Hear the call');
+  escuchar.classList.toggle('sonando', sonando);
+}
+pintaPlay(false);
+call.classList.add('voz-mic');
+call.classList.remove('btn-solid');
+label.textContent = tr('Hablar con Lía', 'Talk to Lía');
+const idle = label.textContent;
+root.querySelector('.voz-actions').prepend(escuchar);
+const llamada = crearLlamada({ panel, contenido, hud, reducido: reduced, nivel: v => {
+  if (v > 0.004) shell.style.setProperty('--voice', v.toFixed(3)); else shell.style.removeProperty('--voice');
+  orbeDice({ v: +v.toFixed(3) });
+} });
+const mmss = ms => `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`;
+function preparaMuestra() {
+  const lang = idiomaMuestra();
+  playDur.textContent = '';
+  llamada.duracion(lang).then(ms => { if (ms && lang === idiomaMuestra() && !panel.dataset.sim) playDur.textContent = mmss(ms); });
+}
+language.addEventListener('change', () => { if (visible) preparaMuestra(); });
 const minute = 60000;
 const historyKey = 'lia-demo-v2';
 let starts = [];
@@ -148,16 +184,38 @@ const ready = new MutationObserver(mountWall);
 ready.observe(document.body,{childList:true,subtree:true});
 mountWall();
 
+// La pantalla se reencaja (zoom) cuando cambia de alto. Durante la llamada el bloque cambia de alto
+// a cada frase: se deja un instante para el primer encaje con la maqueta de llamada y luego se congela.
+let congelaReloj;
+function congela(on) {
+  clearTimeout(congelaReloj);
+  const s = root.closest('.scr');
+  if (!s) return;
+  if (!on) return s.removeAttribute('data-quieto');
+  encuadra(s);
+  congelaReloj = setTimeout(() => s.setAttribute('data-quieto', ''), 900);
+}
+// La llamada está maquetada para la pantalla entera. Si la persona dejó de deslizar a medio camino (en el
+// móvil pasa casi siempre), el orbe queda bajo la cabecera y sobra hueco abajo: se alinea la pantalla.
+function encuadra(s) {
+  const tira = s.closest('.tira-unica');
+  const top = s.getBoundingClientRect().top;
+  if (!tira || Math.abs(top) < 8 || s.offsetHeight > innerHeight * 1.25) return;
+  tira.scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 function stop(message=initial) {
+  congela(false);
   clearTimeout(silence);
   clearTimeout(duration);
   clearTimeout(connectionDeadline);
   clearTimeout(pending?.exit);
   resetMeter();
   hud.fin();
-  clearTimeout(simulado);
+  clearTimeout(simFin);
+  llamada.parar();
   delete panel.dataset.sim;
   language.disabled = false;
+  pintaPlay(false);
   const active = session;
   pending = session = null;
   panel.removeAttribute('data-mode');
@@ -186,8 +244,6 @@ cancel.onclick = () => consent.close();
 call.setAttribute('aria-haspopup','dialog');
 call.onclick = () => {
   if (pending) return stop();
-  hud.activa();
-  if (sim) return simular();
   if (!visible || document.hidden || consent.open) return;
   const lang = language.value;
   const [title,intro,age,ai,audio,policy,link,share,no,yes] = notices[lang];
@@ -209,7 +265,6 @@ call.onclick = () => {
 accept.onclick = () => {
   if (!consent.open || consent.lang !== language.value || !visible || document.hidden) return;
   consent.close();
-  hud.activa();
   startCall();
 };
 async function startCall() {
@@ -223,11 +278,12 @@ async function startCall() {
   language.disabled = true;
   hud.limpia();
   const token = pending = {};
+  congela(true);
   panel.dataset.mode = 'connecting';
   status.textContent = tr('Conectando… Permite el acceso al micrófono.', 'Connecting… Allow microphone access.');
   label.textContent = tr('Cancelar','Cancel');
   // si la llamada en directo no llega a conectar (sin saldo, sin micrófono, red), se ve la llamada de ejemplo
-  const respaldo = () => { if (pending !== token || token.vivo) return; stop(''); simular(true); };
+  const respaldo = () => { if (pending !== token || token.vivo) return; stop(''); escucha(true); };
   connectionDeadline = setTimeout(respaldo,25000);
   const mode = value => {
     if (pending !== token) return;
@@ -246,7 +302,8 @@ async function startCall() {
     const connection = await Conversation.startSession({
       agentId:'agent_8701mb4y7skse699aj49qc36xw4q',
       connectionType:'websocket',
-      overrides:{agent:{language:language.value}},
+      // la misma voz de la llamada de ejemplo (guion.js); en francés y portugués, la del agente
+      overrides:{agent:{language:language.value}, ...(VOCES[language.value] ? { tts:{voiceId: VOCES[language.value].lia} } : {})},
       clientTools: hud.herramientas,
       onAgentResponseCorrection: e => { if (pending === token) hud.corrige(e?.corrected_agent_response); },
       // tiempos de cada carácter en el instante en que ese trozo de audio empieza a sonar
@@ -281,7 +338,7 @@ async function startCall() {
     token.vivo = true;
     session = connection;
     allowed(true);
-    hud.telemetria({ voz: VOZ[language.value] });
+    hud.telemetria({});
     duration = setTimeout(()=>stop(tr('Fin de la demo de tres minutos.', 'Three-minute demo ended.')),180000);
     meterStart();
     if (panel.dataset.mode === 'connecting') mode('listening');
@@ -289,61 +346,36 @@ async function startCall() {
     respaldo();
   }
 }
-// ?lia=sim reproduce una llamada de ejemplo con las mismas piezas, sin micrófono ni ElevenLabs.
-let simulado;
-function simular(respaldo) {
-  hud.limpia();
-  const es = language.value !== 'en';
-  const h = hud.herramientas;
-  const g = es ? {
-    hola: 'Hola, soy Lía, la asistente de Hassiel. ¿Qué tipo de negocio tienes?',
-    yo: 'Hola, me llamo María López y tengo una clínica dental.',
-    tarea: 'Encantada, María. ¿Qué tarea te quita más tiempo cada semana?',
-    nec: 'Confirmar las citas por WhatsApp, se nos van horas.',
-    prop: 'Eso lo resuelve una automatización con n8n y un agente de WhatsApp. Te reservo una llamada de diagnóstico con Hassiel.',
-    ofre: o => `Tengo el ${o}. ¿Cuál te viene mejor?`, elige: o => `El ${o} me viene bien.`,
-    ok: o => `Listo, reservado el ${o}. ¿A qué correo te envío la confirmación?`,
-    mail: 'A maria@clinicasonrisa.com', fin: 'Perfecto, María. Hassiel te escribe hoy mismo. ¡Hasta pronto!',
-    dat: ['María López', 'Clínica dental', 'Confirmar citas por WhatsApp', 'maria@clinicasonrisa.com'],
-    motivo: 'Pierde horas cada semana y reservó diagnóstico.'
-  } : {
-    hola: "Hi, I'm Lía, Hassiel's assistant. What kind of business do you run?",
-    yo: "Hi, my name is Sarah Miller and I run a dental clinic.",
-    tarea: 'Nice to meet you, Sarah. Which task eats most of your week?',
-    nec: 'Confirming appointments on WhatsApp, it takes hours.',
-    prop: "An n8n automation with a WhatsApp agent solves that. Let me book you a discovery call with Hassiel.",
-    ofre: o => `I have ${o}. Which works best?`, elige: o => `${o} works for me.`,
-    ok: o => `Done, you're booked for ${o}. Which email should get the confirmation?`,
-    mail: 'sarah@brightsmile.com', fin: 'Perfect, Sarah. Hassiel will reach out today. Talk soon!',
-    dat: ['Sarah Miller', 'Dental clinic', 'Confirm appointments on WhatsApp', 'sarah@brightsmile.com'],
-    motivo: 'Loses hours every week and booked a discovery call.'
-  };
-  const leer = t => 900 + t.split(/\s+/).length * 330;
-  let ofertas = [];
-  const pasos = [
-    [0, () => { pending = {}; panel.dataset.sim = '1'; panel.dataset.mode = 'connecting'; label.textContent = tr('Finalizar llamada','End call'); status.textContent = respaldo ? tr('La línea en directo no está disponible: esta es una llamada de ejemplo.', 'The live line is unavailable: this is a sample call.') : ''; }],
-    [900, () => { panel.dataset.mode = 'speaking'; hud.telemetria({ modo: 'sim', voz: VOZ[language.value] }); hud.dice('lia', g.hola); }],
-    [leer(g.hola), () => { panel.dataset.mode = 'listening'; hud.dice('tu', g.yo); }],
-    [1400, () => { h.guardar_dato({ campo: 'nombre', valor: g.dat[0] }); }],
-    [1100, () => { h.guardar_dato({ campo: 'empresa', valor: g.dat[1] }); }],
-    [900, () => { panel.dataset.mode = 'speaking'; hud.telemetria({ latencia: 640 }); hud.dice('lia', g.tarea); }],
-    [leer(g.tarea), () => { panel.dataset.mode = 'listening'; hud.dice('tu', g.nec); }],
-    [1300, () => { h.guardar_dato({ campo: 'necesidad', valor: g.dat[2] }); }],
-    [900, () => { panel.dataset.mode = 'speaking'; hud.telemetria({ latencia: 710 }); hud.dice('lia', g.prop); }],
-    [leer(g.prop) - 1200, () => { ofertas = h.mostrar_agenda().replace(/^[^:]+: /, '').replace(/\. .*$/, '').split('; '); }],
-    [1600, () => { hud.dice('lia', g.ofre(ofertas.join(es ? ' o el ' : ' or ').replace(/ · /g, es ? ' a las ' : ' at '))); }],
-    [leer(g.ofre(ofertas.join(' '))) + 600, () => { panel.dataset.mode = 'listening'; hud.dice('tu', g.elige((ofertas[1] || ofertas[0]).replace(/ · /, es ? ' a las ' : ' at '))); }],
-    [1500, () => { const o = ofertas[1] || ofertas[0]; h.agendar_cita({ dia: o.split(' · ')[0], hora: o.split(' · ')[1] }); }],
-    [1500, () => { panel.dataset.mode = 'speaking'; hud.dice('lia', g.ok((ofertas[1] || ofertas[0]).replace(/ · /, es ? ' a las ' : ' at '))); }],
-    [leer(g.ok('x x x x')), () => { panel.dataset.mode = 'listening'; hud.dice('tu', g.mail); }],
-    [1200, () => { h.guardar_dato({ campo: 'contacto', valor: g.dat[3] }); }],
-    [900, () => { h.calificar_lead({ interes: 'alto', motivo: g.motivo }); }],
-    [900, () => { panel.dataset.mode = 'speaking'; hud.telemetria({ latencia: 590 }); hud.dice('lia', g.fin); }],
-    [leer(g.fin), () => stop(tr('Llamada finalizada.', 'Call ended.'))]
-  ];
-  let i = 0;
-  const corre = () => { const [, f] = pasos[i++]; f(); if (i < pasos.length) simulado = setTimeout(corre, pasos[i][0]); };
-  corre();
+// La llamada de ejemplo: grabada con voces reales y las mismas piezas de pantalla que la llamada en vivo.
+let simFin;
+// las voces empiezan a bajar en cuanto alguien apunta al botón: al pulsar ya están llegando
+for (const t of ['pointerenter', 'pointerdown', 'focus']) escuchar.addEventListener(t, () => llamada.precargar(idiomaMuestra()), { passive: true });
+escuchar.onclick = () => {
+  if (consent.open) return;
+  if (panel.dataset.sim) return stop();
+  escucha(false);
+};
+function escucha(respaldo) {
+  if (pending) stop();
+  clearTimeout(simFin);
+  const token = pending = {};
+  language.disabled = true;
+  pintaPlay(true);
+  congela(true);
+  label.textContent = idle;
+  status.textContent = respaldo ? tr('La línea en directo no está disponible ahora; esta es la llamada de ejemplo.', 'The live line is unavailable right now; this is the sample call.') : '';
+  llamada.reproducir(idiomaMuestra(), {
+    alFin: () => {
+      if (pending !== token) return;
+      // la ficha y la agenda se quedan un rato con el resultado: reunión puesta y lead enviado al CRM
+      pending = null;
+      language.disabled = false;
+      pintaPlay(false);
+      panel.removeAttribute('data-mode');
+      status.textContent = tr('Reunión agendada y ficha enviada al CRM. Ahora pruébala tú.', 'Meeting booked and lead sent to the CRM. Now try her yourself.');
+      simFin = setTimeout(() => { if (!pending) { congela(false); delete panel.dataset.sim; hud.limpia(); status.textContent = initial; preparaMuestra(); } }, 9000);
+    }
+  });
 }
 
 // El deck marca la pantalla que ocupa el centro, incluso al entrar por enlace.
@@ -352,7 +384,7 @@ function sync() {
   if (visible === on) return;
   visible = on;
   panel.classList.toggle('voz-visible', on);
-  if (on) orbeVivo();
+  if (on) { orbeVivo(); preparaMuestra(); }
   orbeDice({ pausa: !on || document.hidden });
   if (!on) { consent.close(); stop(); hud.limpia(); }
   mountWall();
