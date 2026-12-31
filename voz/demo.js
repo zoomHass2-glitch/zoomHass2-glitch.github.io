@@ -1,4 +1,4 @@
-import { crearHud } from './hud.js?v=5';
+import { crearHud } from './hud.js?v=6';
 const root = document.querySelector('.voz');
 const en = document.documentElement.lang.startsWith('en');
 const tr = (es, eng) => en ? eng : es;
@@ -226,7 +226,9 @@ async function startCall() {
   panel.dataset.mode = 'connecting';
   status.textContent = tr('Conectando… Permite el acceso al micrófono.', 'Connecting… Allow microphone access.');
   label.textContent = tr('Cancelar','Cancel');
-  connectionDeadline = setTimeout(()=>stop(failed),30000);
+  // si la llamada en directo no llega a conectar (sin saldo, sin micrófono, red), se ve la llamada de ejemplo
+  const respaldo = () => { if (pending !== token || token.vivo) return; stop(''); simular(true); };
+  connectionDeadline = setTimeout(respaldo,25000);
   const mode = value => {
     if (pending !== token) return;
     if (token.bye && value === 'listening' && panel.dataset.mode === 'speaking') return stop();
@@ -242,7 +244,7 @@ async function startCall() {
     const {Conversation} = await import('./eleven-1.45.0.js');
     if (pending !== token) return;
     const connection = await Conversation.startSession({
-      agentId:'agent_2701mawp80q4f9ntbv0acydasryx',
+      agentId:'agent_8701mb4y7skse699aj49qc36xw4q',
       connectionType:'websocket',
       overrides:{agent:{language:language.value}},
       clientTools: hud.herramientas,
@@ -268,12 +270,15 @@ async function startCall() {
       },
       onModeChange: ({mode:state}) => mode(state),
       onDisconnect: details => {
-        if (pending === token) stop(details?.reason === 'error' ? failed : initial);
+        if (pending !== token) return;
+        if (!token.vivo) return respaldo();
+        stop(details?.reason === 'error' ? failed : initial);
       },
-      onError: () => { if (pending === token) stop(failed); }
+      onError: () => { if (pending !== token) return; if (!token.vivo) return respaldo(); stop(failed); }
     });
     if (pending !== token) return connection.endSession();
     clearTimeout(connectionDeadline);
+    token.vivo = true;
     session = connection;
     allowed(true);
     hud.telemetria({ voz: VOZ[language.value] });
@@ -281,13 +286,12 @@ async function startCall() {
     meterStart();
     if (panel.dataset.mode === 'connecting') mode('listening');
   } catch (error) {
-    if (pending === token) stop(/NotAllowed|NotFound|Permission|microphone|device/i.test(String(error))
-      ? tr('Comprueba el micrófono y su permiso en el navegador.', 'Check your microphone and browser permissions.') : failed);
+    respaldo();
   }
 }
 // ?lia=sim reproduce una llamada de ejemplo con las mismas piezas, sin micrófono ni ElevenLabs.
 let simulado;
-function simular() {
+function simular(respaldo) {
   hud.limpia();
   const es = language.value !== 'en';
   const h = hud.herramientas;
@@ -317,7 +321,7 @@ function simular() {
   const leer = t => 900 + t.split(/\s+/).length * 330;
   let ofertas = [];
   const pasos = [
-    [0, () => { pending = {}; panel.dataset.sim = '1'; panel.dataset.mode = 'connecting'; label.textContent = tr('Finalizar llamada','End call'); status.textContent = ''; }],
+    [0, () => { pending = {}; panel.dataset.sim = '1'; panel.dataset.mode = 'connecting'; label.textContent = tr('Finalizar llamada','End call'); status.textContent = respaldo ? tr('La línea en directo no está disponible: esta es una llamada de ejemplo.', 'The live line is unavailable: this is a sample call.') : ''; }],
     [900, () => { panel.dataset.mode = 'speaking'; hud.telemetria({ modo: 'sim', voz: VOZ[language.value] }); hud.dice('lia', g.hola); }],
     [leer(g.hola), () => { panel.dataset.mode = 'listening'; hud.dice('tu', g.yo); }],
     [1400, () => { h.guardar_dato({ campo: 'nombre', valor: g.dat[0] }); }],

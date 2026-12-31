@@ -2,18 +2,20 @@
 // y agenda que bloquea la cita. La alimentan las herramientas del agente (guardar_dato,
 // mostrar_agenda, agendar_cita) y, si el agente aún no las tiene, lo que se dice en la llamada.
 const TXT = {
-  es: { ficha: 'Ficha del cliente', capt: 'Capturando', crm: 'Enviada al CRM', agenda: 'Agenda', semana: 'Próximos días',
+  es: { ficha: 'Ficha del cliente', capt: 'Capturando', crm: 'En el CRM', agenda: 'Agenda', semana: 'Próximos días',
     reservada: 'Reservada', pendiente: 'Hassiel te confirma la hora', lia: 'Lía', tu: 'Tú', ocupado: 'ocupado',
     vivo: 'En vivo', sim: 'Simulación', resp: 'respuesta', interes: 'Interés', niveles: { bajo: 'Bajo', medio: 'Medio', alto: 'Alto' },
     campos: { nombre: 'Nombre', empresa: 'Negocio', necesidad: 'Necesidad', contacto: 'Contacto', cita: 'Cita' },
     dias: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], diasL: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
-    meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] },
-  en: { ficha: 'Lead card', capt: 'Capturing', crm: 'Sent to CRM', agenda: 'Calendar', semana: 'Next days',
+    meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    mesesL: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'] },
+  en: { ficha: 'Lead card', capt: 'Capturing', crm: 'In CRM', agenda: 'Calendar', semana: 'Next days',
     reservada: 'Booked', pendiente: 'Hassiel will confirm the time', lia: 'Lía', tu: 'You', ocupado: 'busy',
     vivo: 'Live', sim: 'Simulation', resp: 'response', interes: 'Intent', niveles: { bajo: 'Low', medio: 'Medium', alto: 'High' },
     campos: { nombre: 'Name', empresa: 'Business', necesidad: 'Need', contacto: 'Contact', cita: 'Meeting' },
     dias: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], diasL: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] }
+    meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    mesesL: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] }
 };
 const CAMPOS = ['nombre', 'empresa', 'necesidad', 'contacto', 'cita'];
 const HORAS = ['09:00', '10:30', '12:00', '15:00', '16:30'];
@@ -91,26 +93,27 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       if (t < p.t0) continue;
       const k = (t - p.t0) / p.d, e = 1 - Math.pow(1 - k, 3), u = 1 - e;
       const x = u * u * p.x0 + 2 * u * e * p.cx + e * e * p.x1, y = u * u * p.y0 + 2 * u * e * p.cy + e * e * p.y1;
-      ctx.font = `500 ${p.s}px "Geist Mono", ui-monospace, monospace`;
       ctx.fillStyle = `rgba(${p.c},${Math.min(1, k * 4) * (1 - k * k)})`;
-      ctx.shadowColor = `rgba(${p.c},.8)`;
-      ctx.shadowBlur = 8;
-      if (Math.random() < 0.08) p.g = azar(GLIFOS);
-      ctx.fillText(p.g, x, y);
+      ctx.shadowColor = `rgba(${p.c},.9)`;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(x, y, p.s / 6 * (1 - k * 0.6), 0, Math.PI * 2);
+      ctx.fill();
     }
     vuelo = granos.length ? requestAnimationFrame(pinta) : 0;
     if (!vuelo) ctx.clearRect(0, 0, innerWidth, innerHeight);
   }
 
-  // texto que se descifra: glifos al azar que se van fijando de izquierda a derecha
+  // el dato se teclea de izquierda a derecha con un cursor que desaparece al terminar
   function descifra(el, texto, ms = 700) {
-    if (quieto()) { el.textContent = texto; return; }
-    const t0 = performance.now();
     cancelAnimationFrame(el._d);
+    if (quieto()) { el.textContent = texto; return; }
+    const t0 = performance.now(), dur = Math.min(ms, 40 + texto.length * 30);
+    el.classList.add('tecleando');
     const paso = t => {
-      const k = Math.min(1, (t - t0) / ms), fijo = Math.floor(k * texto.length);
-      el.textContent = texto.slice(0, fijo) + [...texto.slice(fijo)].map(c => c === ' ' ? ' ' : azar(GLIFOS)).join('');
-      if (k < 1) el._d = requestAnimationFrame(paso);
+      const k = Math.min(1, (t - t0) / dur);
+      el.textContent = texto.slice(0, Math.max(1, Math.round(k * texto.length)));
+      if (k < 1) el._d = requestAnimationFrame(paso); else el.classList.remove('tecleando');
     };
     el._d = requestAnimationFrame(paso);
   }
@@ -380,9 +383,12 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
   tele.className = 'voz-tele';
   tele.innerHTML = '<i></i><b></b><span class="lat"></span><span class="voz"></span>';
   hud.append(tele);
+  let modoTele = '';
   function telemetria({ latencia, voz, modo } = {}) {
     const L_ = L();
-    tele.querySelector('b').textContent = modo === 'sim' ? L_.sim : L_.vivo;
+    if (modo) modoTele = modo;
+    tele.classList.toggle('sim', modoTele === 'sim');
+    tele.querySelector('b').textContent = modoTele === 'sim' ? L_.sim : L_.vivo;
     if (voz) tele.querySelector('.voz').textContent = voz;
     if (latencia != null) {
       const s = tele.querySelector('.lat');
@@ -394,20 +400,30 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
 
   // ---------- ficha del cliente ----------
   let datos = {}, abierta = false;
+  const ICONOS = {
+    necesidad: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
+    contacto: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/>',
+    cita: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'
+  };
   function montaFicha() {
     const L_ = L();
-    ficha.innerHTML = `<header><i></i><h4></h4><span class="voz-est"></span></header><dl></dl><div class="voz-prog"><i></i></div>
-      <div class="voz-interes" hidden><span class="et"></span><span class="barra"><i></i><i></i><i></i></span><b></b><small></small></div>`;
+    ficha.innerHTML = `<div class="voz-cab"><h4></h4><span class="voz-est"></span></div>
+      <div class="voz-quien"><span class="voz-av" aria-hidden="true"></span><p data-campo="nombre"><span class="val"></span></p><p data-campo="empresa"><span class="val"></span></p></div>
+      <ul class="voz-filas"></ul>
+      <div class="voz-interes" hidden><span class="et"></span><span class="barra"><i></i><i></i><i></i></span><b></b><small></small></div>
+      <div class="voz-prog"><i></i></div>`;
     ficha.querySelector('.voz-interes .et').textContent = L_.interes;
     ficha.querySelector('h4').textContent = L_.ficha;
     ficha.querySelector('.voz-est').textContent = L_.capt;
-    const dl = ficha.querySelector('dl');
-    for (const c of CAMPOS) {
-      const fila = document.createElement('div');
+    ficha.querySelector('[data-campo=nombre]').setAttribute('aria-label', L_.campos.nombre);
+    ficha.querySelector('[data-campo=empresa]').setAttribute('aria-label', L_.campos.empresa);
+    const ul = ficha.querySelector('.voz-filas');
+    for (const c of ['necesidad', 'contacto', 'cita']) {
+      const fila = document.createElement('li');
       fila.dataset.campo = c;
-      fila.innerHTML = '<dt></dt><dd><span></span></dd>';
-      fila.querySelector('dt').textContent = L_.campos[c];
-      dl.append(fila);
+      fila.innerHTML = `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONOS[c]}</svg></span><div><small></small><span class="val"></span></div>`;
+      fila.querySelector('small').textContent = L_.campos[c];
+      ul.append(fila);
     }
   }
   function abreFicha() {
@@ -438,15 +454,21 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     abreFicha();
     datos[campo] = valor;
     const fila = ficha.querySelector(`[data-campo="${campo}"]`);
-    const caja = fila.querySelector('span');
+    const caja = fila.querySelector('.val');
     const visible = oculta(valor, campo);
     const fuente = campo === 'cita' ? null : busca(valor);
     fuente?.forEach(w => w.classList.add('dato', 'cogido'));
     const r = fuente?.length ? fuente[0].getBoundingClientRect() : null;
-    vuela(visible, r, fila.querySelector('dd').getBoundingClientRect(), () => {
+    vuela(visible, r, caja.parentNode.getBoundingClientRect(), () => {
       fila.classList.add('lleno');
       suena.dato();
-      descifra(caja, visible, 520);
+      descifra(caja, visible, 620);
+      if (campo === 'nombre') {
+        const av = ficha.querySelector('.voz-av'), ini = document.createElement('span');
+        ini.textContent = valor.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+        av.replaceChildren(ini);
+        av.classList.add('lleno');
+      }
     });
     const n = CAMPOS.filter(c => datos[c]).length;
     ficha.querySelector('.voz-prog i').style.transform = `scaleX(${n / CAMPOS.length})`;
@@ -506,9 +528,11 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
     const L_ = L();
     if (!dias.length) {
       dias = proximos();
-      agenda.innerHTML = `<header><i></i><h4></h4><span class="voz-est"></span></header><div class="voz-cal"></div><p class="voz-sello" hidden><b></b><small></small></p>`;
+      agenda.innerHTML = `<div class="voz-cab"><h4></h4><span class="voz-est"></span></div><div class="voz-cal"></div>
+        <div class="voz-sello" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><path d="m12.5 20.5 5 5 10-11"/></svg><b></b><small></small></div>`;
       agenda.querySelector('h4').textContent = L_.agenda;
-      agenda.querySelector('.voz-est').textContent = L_.semana;
+      const d0 = dias[0], d1 = dias[dias.length - 1], cap = m => L_.meses[m][0].toUpperCase() + L_.meses[m].slice(1);
+      agenda.querySelector('.voz-est').textContent = d0.getMonth() === d1.getMonth() ? `${L_.mesesL[d0.getMonth()]} ${d0.getFullYear()}` : `${cap(d0.getMonth())} · ${cap(d1.getMonth())} ${d1.getFullYear()}`;
       const cal = agenda.querySelector('.voz-cal');
       cal.style.setProperty('--n', dias.length);
       cal.append(document.createElement('span'));
@@ -530,6 +554,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
           c.style.setProperty('--i', i + j);
           const ok = libre(i, j);
           c.className = ok ? 'libre' : 'ocupado';
+          c.dataset.h = hora;
           c.title = ok ? '' : L_.ocupado;
           cal.append(c);
           huecos.push({ i, j, hora, dia: d, el: c, ok });
@@ -664,6 +689,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       oido = null; tiempos = []; conAudio = false; pendientes = [];
       tele.classList.remove('on');
       tele.querySelector('.lat').textContent = '';
+      modoTele = '';
       ficha.className = 'voz-card voz-ficha';
       agenda.className = 'voz-card voz-agenda';
       panel.classList.remove('voz-con-hud', 'voz-con-agenda');
