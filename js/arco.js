@@ -1,4 +1,4 @@
-import { raizScroll, encolar, esperaMedia } from './cerca.js';
+import { raizScroll, encolar } from './cerca.js';
 /* Galeria curva de identidades (solo escritorio con WebGL2).
    Port a JS puro del componente ArcGallery: una tira sin fin de piezas que se hincha en el centro cuando se
    mueve y se aplana al parar. Aqui no lleva textos ni enlaces (las identidades van sin credito en pantalla):
@@ -68,16 +68,32 @@ void main() {
   o = col * inside * shown;
 }`;
 
-export function arcoGaleria(wall, items) {
+// Medidas de la tira, iguales en la pagina y en el hilo de dibujo
+const medidas = (W, H) => {
+  const ph = Math.min(H * 0.8, W * 0.3);
+  return { pw: ph * (4 / 3), gap: Math.max(14, W * 0.018) };
+};
+
+export function arcoGaleria(wall, items, siFalla) {
   if (!wall || !items.length) return false;
   const desk = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // sin grafica (WebGL por software) la galeria curva va a pocos fps: design.js lo comprueba antes (window.__glSoftP)
   if (document.documentElement.classList.contains('ligero') || window.__glSoftV) return false;
   if (!desk || reduced) return false;
+  // Con OffscreenCanvas todo el WebGL vive en un hilo aparte (app/arco-worker.js): crear el contexto, preguntar
+  // por extensiones y compilar esperan a la grafica, y en la pagina eso congelaba la portada varios segundos
+  if (typeof OffscreenCanvas !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype) {
+    try { return enHilo(wall, items, siFalla); } catch (e) { console.warn('arco: sin hilo aparte', e); }
+  }
   const el = document.createElement('canvas');
-  const gl = el.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
+  // sin multimuestreo: las esquinas redondeadas ya salen suavizadas del propio sombreador (distancia con
+  // smoothstep), y el MSAA cuadruplicaba la memoria y el relleno del lienzo en la grafica integrada
+  const gl = el.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, powerPreference: 'low-power' });
   if (!gl) return false;
+  // compilar y enlazar sin esperar: preguntar por el resultado (o por un atributo o uniforme) antes de que la
+  // grafica termine bloquea el hilo principal; con la grafica ocupada se midieron 5 s en un portatil Intel HD 520
+  const paralelo = gl.getExtension('KHR_parallel_shader_compile');
 
   wall.classList.add('arc');
   wall.innerHTML = '';
@@ -94,12 +110,14 @@ export function arcoGaleria(wall, items) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('arco:', gl.getShaderInfoLog(s));
     return s;
   };
   const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+  const vs = shader(gl.VERTEX_SHADER, VERT), fs = shader(gl.FRAGMENT_SHADER, FRAG);
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  // el atributo va fijo en la posicion 0: asi no hay que preguntar por el tras enlazar
+  gl.bindAttribLocation(prog, 0, 'aPos');
   gl.linkProgram(prog);
   const SX = 48, SY = 6;
   const verts = [];
@@ -114,57 +132,77 @@ export function arcoGaleria(wall, items) {
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'aPos');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
-  const u = name => gl.getUniformLocation(prog, name);
-  const U = { view: u('uView'), center: u('uCenter'), size: u('uSize'), bend: u('uBend'), dist: u('uDist'), split: u('uSplit'), reveal: u('uReveal'), photo: u('uPhoto'), radius: u('uRadius'), aspect: u('uPhotoAspect'), par: u('uPar'), hay: u('uHay') };
+  // los uniformes se leen cuando el programa ya esta enlazado (sin extension, al primer fotograma)
+  let U = null, roto = false;
+  const programaListo = () => {
+    if (U) return true;
+    if (roto || (paralelo && !gl.getProgramParameter(prog, paralelo.COMPLETION_STATUS_KHR))) return false;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.warn('arco:', gl.getShaderInfoLog(vs) || gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog));
+      roto = true;
+      return false;
+    }
+    const u = name => gl.getUniformLocation(prog, name);
+    U = { view: u('uView'), center: u('uCenter'), size: u('uSize'), bend: u('uBend'), dist: u('uDist'), split: u('uSplit'), reveal: u('uReveal'), photo: u('uPhoto'), radius: u('uRadius'), aspect: u('uPhotoAspect'), par: u('uPar'), hay: u('uHay') };
+    return true;
+  };
 
   const fotos = items.map(() => gl.createTexture());
   const hay = items.map(() => 0);
+  const aspecto = items.map(() => 4 / 3);
   let subida = Promise.resolve();
   const turnoTextura = () => (subida = subida.then(() => new Promise(r => requestAnimationFrame(r))));
-  const imgs = items.map((it, i) => {
+  // Las fotos llegan ya al tamano de la textura (design.js pide el tamano al CDN) y se decodifican fuera del
+  // hilo principal: createImageBitmap sobre el archivo descargado. Antes se decodificaba y se reducia una
+  // <img> de 1600 px con calidad alta, y eso corre en el hilo principal: de 0,7 a 2,3 s por foto en un portatil
+  // con la pagina recien abierta. Donde no hay fetch con CORS queda la <img> de siempre.
+  const subir = (i, fuente, w, h) => {
+    if (gl.isContextLost()) return;
+    aspecto[i] = w / h;
+    gl.bindTexture(gl.TEXTURE_2D, fotos[i]);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fuente);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    hay[i] = 1;
+    wake();
+  };
+  const conImg = (i, url) => new Promise(fin => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.referrerPolicy = 'no-referrer';
     img.decoding = 'async';
-    img.addEventListener('load', async () => {
-      // Decodificar fuera del hilo de dibujo y subir una textura por turno.
-      // La ficha ampliada conserva siempre el original.
-      const ancho = Math.min(img.naturalWidth, Math.max(640, Math.ceil(pw * dpr * 1.5)));
-      let bitmap;
-      try {
-        bitmap = await createImageBitmap(img, { resizeWidth: ancho,
-          resizeHeight: Math.round(ancho * img.naturalHeight / img.naturalWidth),
-          resizeQuality: 'high', premultiplyAlpha: 'none' });
-      } catch { await img.decode?.().catch(() => {}); }
+    img.onload = async () => {
+      await img.decode?.().catch(() => {});
       await turnoTextura();
-      if (gl.isContextLost()) { bitmap?.close(); return; }
-      gl.bindTexture(gl.TEXTURE_2D, fotos[i]);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap || img);
-      bitmap?.close();
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      hay[i] = 1;
-      wake();
-    }, { once: true });
-    return img;
+      subir(i, img, img.naturalWidth, img.naturalHeight);
+      fin();
+    };
+    img.onerror = () => fin();
+    img.src = url;
   });
-  let cargadas = false;
-  const cargar = () => {
-    if (cargadas) return;
-    cargadas = true;
-    imgs.forEach((img, i) => (img.src = items[i].img));
+  const traer = async (it, i) => {
+    let bitmap = null;
+    try {
+      const r = await fetch(it.img, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!r.ok) throw 0;
+      bitmap = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
+    } catch { return conImg(i, it.img); }
+    await turnoTextura();
+    subir(i, bitmap, bitmap.width, bitmap.height);
+    bitmap.close();
   };
+  let cargadas = null;
+  const cargar = () => (cargadas ||= Promise.all(items.map(traer)));
   // las fotos entran en la cola de carga: ya estan cuando la galeria aparece
-  encolar(wall, () => { cargar(); return Promise.all(imgs.map(i => esperaMedia(i))); });
+  encolar(wall, () => cargar());
 
   let W = 0, H = 0, dpr = 1, pw = 0, ph = 0, gap = 0;
   const layout = () => {
@@ -172,12 +210,13 @@ export function arcoGaleria(wall, items) {
     W = wall.clientWidth;
     H = wall.clientHeight;
     const z = wall.currentCSSZoom || 1;
-    dpr = Math.min(2, (devicePixelRatio || 1) * z);
+    // 1,5 de densidad como maximo: en una pantalla al 200 % el lienzo de 2 la pasaba de los 2 megapixeles
+    // que se repintan en cada fotograma, y las fotos en movimiento no ganan nitidez visible
+    dpr = Math.min(1.5, (devicePixelRatio || 1) * z);
     el.width = Math.max(1, Math.round(W * dpr));
     el.height = Math.max(1, Math.round(H * dpr));
-    ph = Math.min(H * 0.8, W * 0.3);
-    pw = ph * (4 / 3);
-    gap = Math.max(14, W * 0.018);
+    ({ pw, gap } = medidas(W, H));
+    ph = pw * 0.75;
   };
 
   let raf = 0, then = performance.now(), started = false, running = false, visible = false;
@@ -187,6 +226,13 @@ export function arcoGaleria(wall, items) {
   let born = Infinity;
 
   const frame = now => {
+    // hasta que el programa este enlazado no se dibuja: se vuelve a mirar en el fotograma siguiente
+    if (!programaListo()) {
+      if (roto || !visible) running = false;
+      else raf = requestAnimationFrame(frame);
+      then = now;
+      return;
+    }
     const dt = Math.min(0.05, (now - then) / 1000);
     then = now;
     if (!drag.down) {
@@ -234,7 +280,7 @@ export function arcoGaleria(wall, items) {
       if (rv <= 0) continue;
       gl.uniform1f(U.reveal, rv);
       gl.uniform1f(U.par, clamp(x / (W * 0.5), -1.4, 1.4));
-      gl.uniform1f(U.aspect, imgs[i].naturalWidth ? imgs[i].naturalWidth / imgs[i].naturalHeight : 4 / 3);
+      gl.uniform1f(U.aspect, aspecto[i]);
       gl.uniform1f(U.hay, hay[i]);
       gl.bindTexture(gl.TEXTURE_2D, fotos[i]);
       gl.uniform2f(U.center, x, 0);
@@ -324,6 +370,102 @@ export function arcoGaleria(wall, items) {
     drag.vel = clamp(drag.v, -6, 6);
     wall.classList.remove('arrastra');
     wake();
+  };
+  wall.addEventListener('pointerup', suelta);
+  wall.addEventListener('pointercancel', suelta);
+  return true;
+}
+
+// La pagina solo mide, escucha el scroll y el raton y manda al hilo lo que tiene que mover
+function enHilo(wall, items, siFalla) {
+  const el = document.createElement('canvas');
+  el.className = 'arc-cv';
+  el.setAttribute('aria-hidden', 'true');
+  const off = el.transferControlToOffscreen();
+  const w = new Worker(new URL('../app/arco-worker.js?v=1', import.meta.url));
+  let caido = false;
+  const caer = () => {
+    if (caido) return;
+    caido = true;
+    w.terminate();
+    wall.classList.remove('arc', 'arrastra');
+    wall.innerHTML = '';
+    siFalla?.();
+  };
+  w.onerror = caer;
+  w.onmessage = ({ data }) => { if (data.t === 'fallo') caer(); };
+  w.postMessage({ t: 'init', canvas: off, fotos: items.map(it => it.img) }, [off]);
+
+  wall.classList.add('arc');
+  wall.innerHTML = '';
+  wall.append(el);
+  const lista = document.createElement('ul');
+  lista.className = 'sr-only';
+  lista.innerHTML = items.map(it => `<li>${it.alt.replace(/[<&]/g, '')}</li>`).join('');
+  wall.append(lista);
+
+  let W = 0, pw = 1, gap = 0, visible = false;
+  const layout = () => {
+    W = wall.clientWidth;
+    const H = wall.clientHeight;
+    ({ pw, gap } = medidas(W, H));
+    // 1,5 de densidad como maximo: mas no se ve en fotos en movimiento y cuesta relleno en la grafica integrada
+    const dpr = Math.min(1.5, (devicePixelRatio || 1) * (wall.currentCSSZoom || 1));
+    if (!caido) w.postMessage({ t: 'tam', W, H, dpr });
+  };
+  const manda = m => { if (!caido) w.postMessage(m); };
+  layout();
+  // las fotos se piden con la cola de carga, como el resto de la portada
+  encolar(wall, () => manda({ t: 'carga' }));
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible) layout();
+    manda({ t: 'vis', v: visible });
+  }, { root: raizScroll(wall), rootMargin: '200px 0px' }).observe(wall);
+  let timer = 0;
+  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(layout, 80); }).observe(wall);
+
+  const paso = () => Math.max(1, pw + gap);
+  const tira = wall.closest('.tira-unica') || document.scrollingElement;
+  let ultY = tira.scrollTop, abajo = false;
+  (tira === document.scrollingElement ? window : tira).addEventListener('scroll', () => {
+    const y = tira.scrollTop, d = y - ultY;
+    ultY = y;
+    if (!visible || abajo) return;
+    manda({ t: 'off', d: (d / paso()) * 0.9 });
+  }, { passive: true });
+  wall.addEventListener('wheel', e => {
+    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? W : 1;
+    manda({ t: 'off', d: ((dx * unit) / paso()) * 0.9 });
+  }, { passive: false });
+  const drag = { x: 0, t: 0, v: 0, moved: 0, id: -1 };
+  wall.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    abajo = true;
+    Object.assign(drag, { id: e.pointerId, x: e.clientX, t: performance.now(), v: 0, moved: 0 });
+    wall.classList.add('arrastra');
+    manda({ t: 'baja' });
+  });
+  wall.addEventListener('pointermove', e => {
+    if (!abajo || e.pointerId !== drag.id) return;
+    const now = performance.now();
+    const dx = (e.clientX - drag.x) / (wall.currentCSSZoom || 1);
+    drag.moved += Math.abs(dx);
+    if (drag.moved > 6 && !wall.hasPointerCapture(e.pointerId)) wall.setPointerCapture(e.pointerId);
+    manda({ t: 'off', d: -dx / paso() });
+    const v = -dx / paso() / Math.max(0.008, (now - drag.t) / 1000);
+    drag.v += (v - drag.v) * 0.35;
+    drag.x = e.clientX;
+    drag.t = now;
+  });
+  const suelta = e => {
+    if (!abajo || e.pointerId !== drag.id) return;
+    abajo = false;
+    wall.classList.remove('arrastra');
+    manda({ t: 'suelta', vel: clamp(drag.v, -6, 6) });
   };
   wall.addEventListener('pointerup', suelta);
   wall.addEventListener('pointercancel', suelta);

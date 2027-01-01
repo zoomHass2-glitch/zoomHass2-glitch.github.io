@@ -5,13 +5,16 @@
 #   propio trozo con lo que comparte aparte. Antes el navegador descubria 44 archivos en siete viajes seguidos.
 # - index.html lleva un modulepreload por trozo (herramientas/precarga.mjs), que se reescribe aqui.
 # - app/ esta a la misma profundidad que js/ y css/: las rutas relativas (../assets/...) siguen valiendo.
-# - carga.js y orbe-worker.js son scripts clasicos: solo se minifican.
+# - carga.js y los hilos (orbe, arco) son scripts clasicos: solo se minifican. El de las tarjetas
+#   (anillos-worker.js) se empaqueta con lo que importa.
 set -e
 cd "$(dirname "$0")/.."
 rm -rf app
 npx -y esbuild@0.28.2 js/main.js --bundle --splitting --format=esm --minify --target=es2020 \
   --outdir=app --chunk-names=c-[hash] --external:../assets/* --log-level=warning
-npx -y esbuild@0.28.2 js/carga.js js/orbe-worker.js --minify --target=es2017 --outdir=app --log-level=warning
+npx -y esbuild@0.28.2 js/carga.js js/orbe-worker.js js/arco-worker.js --minify --target=es2017 --outdir=app --log-level=warning
+# el hilo de los lienzos de las tarjetas importa el dibujo que comparte con main.js (js/anillo.js)
+npx -y esbuild@0.28.2 js/anillos-worker.js --bundle --format=iife --minify --target=es2020 --outdir=app --log-level=warning
 npx -y esbuild@0.28.2 css/style.css css/portada.css css/n8n.css css/flow.css --minify --loader:.css=css \
   --outdir=app --log-level=warning
 # index.html avisa de todos los trozos desde el principio (modulepreload): nada se descubre en cascada

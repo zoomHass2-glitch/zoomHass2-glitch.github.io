@@ -11,6 +11,7 @@ import { letras } from './letras.js';
 import { menuLateral } from './menu.js';
 import { perezosas } from './cerca.js';
 import { transformar } from './tarjeta.js';
+import { pintarAnillo, envolvente, UP, HOLD, BACK } from './anillo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -129,59 +130,136 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
 /* ---------- Tarjetas vivas ----------
    Idea tomada de la tarjeta 3D de 21st (be-ui-tilt-card), pero sin esperar al raton: cada tarjeta
    flota sola en 3D con su propio ritmo (curva de Lissajous), un muelle (rigidez 200, amortiguacion
-   15, masa 0.3) suaviza todo, el brillo acompana la inclinacion y el dibujo y el icono se desplazan
-   un poco mas que la tarjeta para dar profundidad. Con el raton encima la tarjeta mira al cursor.
-   Solo cambia transform y translate (sin repintar) y se para cuando la portada no se ve. */
+   15, masa 0.3) suaviza todo y con el raton encima la tarjeta mira al cursor. Solo cambia transform
+   (sin repintar) y se para cuando la portada no se ve. El icono y el dibujo ya no se desplazan aparte:
+   cada desplazamiento en cada imagen era una capa mas que componer.
+
+   El cometa del borde, su resplandor, el brillo y el golpe de luz de la embestida van en un lienzo por
+   tarjeta (.hc-ring, debajo del contenido) que pinta un hilo aparte (js/anillo.js, js/anillos-worker.js).
+   Aqui solo se mueve la tarjeta. */
 {
   const AX = 7, AY = 9, MAX = 12, K = 200, C = 15, M = 0.3;
   const fino = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const grid = $('.orbit');
-  const st = cards.map((c, i) => {
-    // capa del cometa del borde y tapa que deja ver solo un filo de 2 px
-    c.insertAdjacentHTML('afterbegin', '<span class="hc-beam" aria-hidden="true"></span><span class="hc-cover" aria-hidden="true"></span><span class="hc-beam hc-halo" aria-hidden="true"></span><span class="hc-flash" aria-hidden="true"></span>');
-    return { c, g: c.querySelector('.hc-glare'), haz: c.querySelector('.hc-beam:not(.hc-halo)'), golpe: c.querySelector('.hc-flash'), prof: [...c.querySelectorAll('.hc-icon, .hc-anim')], rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null };
-  });
+  const html = document.documentElement;
+  const lienzo = c => {
+    const cv = document.createElement('canvas');
+    cv.className = 'hc-ring';
+    cv.setAttribute('aria-hidden', 'true');
+    c.prepend(cv);
+    return cv;
+  };
+  const st = cards.map((c, i) => ({ c, i, rx: 0, ry: 0, vx: 0, vy: 0, cur: null, f: i * 1.7, hit: 0, z0: null, p: { cv: lienzo(c), i, r: 19, d: 1, hit: 0, ga: 0.1, gx: null, gy: null } }));
+  // colores del area ya mezclados con transparente (el lienzo no entiende var() ni color-mix). Todas las
+  // sondas a la vez, para que el navegador calcule estilos una sola vez
+  const MEZCLAS = [['c', '--c', 100], ['c0', '--c', 0], ['c30', '--c', 30], ['c38', '--c', 38], ['c42', '--c', 42], ['d0', '--c2', 0], ['d26', '--c2', 26], ['d55', '--c2', 55]];
+  const rgba = v => {
+    const m = v.match(/^color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)$/);
+    return m ? `rgba(${Math.round(m[1] * 255)},${Math.round(m[2] * 255)},${Math.round(m[3] * 255)},${m[4] ?? 1})` : v;
+  };
+  const sondas = st.map(s => MEZCLAS.map(([, v, p]) => {
+    const i = document.createElement('i');
+    i.style.cssText = `display:none;color:color-mix(in srgb, var(${v}) ${p}%, transparent)`;
+    s.c.append(i);
+    return i;
+  }));
+  st.forEach((s, n) => (s.p.k = Object.fromEntries(sondas[n].map((i, j) => [MEZCLAS[j][0], rgba(getComputedStyle(i).color)]))));
+  sondas.flat().forEach(i => i.remove());
+  // reloj comun con el hilo: milisegundos de epoca
+  const epoca = now => performance.timeOrigin + now;
+
+  // hilo aparte si el navegador puede pasarle el lienzo; si no, o si falla, se pinta en el bucle de aqui
+  let hilo = null;
+  const manda = m => hilo?.postMessage(m);
+  const aqui = () => {
+    hilo?.terminate();
+    hilo = null;
+    for (const s of st) {
+      const cv = lienzo(s.c);
+      s.p.cv.remove();
+      s.p.cv = cv;
+      s.p.x = cv.getContext('2d');
+      medir(s);
+    }
+    sync();
+  };
+  if (typeof OffscreenCanvas !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype) {
+    try {
+      const lienzos = st.map(s => s.p.cv.transferControlToOffscreen());
+      hilo = new Worker(new URL('../app/anillos-worker.js?v=1', import.meta.url));
+      hilo.onerror = () => queueMicrotask(aqui);
+      hilo.onmessage = ({ data }) => { if (data.t === 'fallo') aqui(); };
+      hilo.postMessage({ t: 'init', lienzos, colores: st.map(s => s.p.k) }, lienzos);
+    } catch {
+      hilo = null;
+    }
+  }
+  if (!hilo) for (const s of st) if (!s.p.x) { const cv = lienzo(s.c); s.p.cv.remove(); s.p.cv = cv; s.p.x = cv.getContext('2d'); }
+
+  // el cometa se enciende al aterrizar las tarjetas (html.entrada-hecha, js/portada.js) en 0,6 s
+  let encendida = 0;
+  const encender = now => {
+    if (encendida || !html.classList.contains('entrada-hecha')) return;
+    encendida = epoca(now);
+    manda({ t: 'encender', t0: encendida });
+  };
+  const encendido = t => {
+    if (reduce.matches) return 1;
+    if (!encendida) return 0;
+    const k = Math.min(1, (t - encendida) / 600);
+    return 1 - (1 - k) * (1 - k);
+  };
+  const pintar = (s, now) => { if (!hilo && s.p.x) pintarAnillo(s.p, epoca(now), encendido(epoca(now)), reduce.matches); };
+
   if (fino) for (const s of st) {
     s.c.addEventListener('pointermove', e => {
       const b = s.c.getBoundingClientRect();
       s.cur = [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height];
+      // posicion dentro del lienzo, que empieza tras el borde de 1 px
+      manda({ t: 'cursor', i: s.i, x: s.cur[0] * s.w - 1, y: s.cur[1] * s.h - 1 });
     });
-    s.c.addEventListener('pointerleave', () => (s.cur = null));
+    s.c.addEventListener('pointerleave', () => { s.cur = null; manda({ t: 'cursor', i: s.i, x: null, y: null }); });
   }
-  const mide = new ResizeObserver(es => es.forEach(e => { const s = st.find(x => x.c === e.target); if (s) { s.w = e.target.offsetWidth; s.h = e.target.offsetHeight; } }));
-  for (const s of st) { s.w = s.c.offsetWidth; s.h = s.c.offsetHeight; mide.observe(s.c); }
+  // el lienzo es la caja de relleno: la tarjeta sin su borde de 1 px. Densidad 2 como maximo
+  const medir = s => {
+    const p = s.p;
+    p.w = s.w - 2;
+    p.h = s.h - 2;
+    p.r = (parseFloat(getComputedStyle(s.c).getPropertyValue('--hc-r')) || 20) - 1;
+    p.d = Math.min(devicePixelRatio || 1, 2);
+    if (hilo) manda({ t: 'tam', i: s.i, w: p.w, h: p.h, r: p.r, d: p.d });
+    // con el bucle parado, redimensionar borra el lienzo: se vuelve a pintar como estaba
+    else if (!raf) pintar(s, performance.now());
+  };
+  const mide = new ResizeObserver(es => es.forEach(e => {
+    const s = st.find(x => x.c === e.target);
+    if (!s) return;
+    s.w = e.target.offsetWidth;
+    s.h = e.target.offsetHeight;
+    medir(s);
+  }));
   let raf = 0, last = 0, visible = false, started = false;
+  for (const s of st) { s.w = s.c.offsetWidth; s.h = s.c.offsetHeight; medir(s); mide.observe(s.c); }
   // Embestida: tras la entrada, una tarjeta cada 2,6 s se lanza hacia el espectador (translateZ
   // 110 px en 180 ms), aguanta 300 ms de frente con un golpe de luz y vuelve en 900 ms. Se salta
   // la que tiene el raton encima. Solo transform y opacidad.
-  const LUNGE_AT = 7000, LUNGE_EVERY = 2600, UP = 180, HOLD = 300, BACK = 900, LUNGE_Z = 110;
+  const LUNGE_AT = 7000, LUNGE_EVERY = 2600, LUNGE_Z = 110;
   // cuenta desde ahora (portada() arranca justo despues) y tras el vuelo de entrada, mas corto con .quick
   let lungeI = -1, lungeT = 0, nextLunge = Infinity;
   // la entrada arranca cuando se va la carga (js/carga.js), con 300 ms de margen o ninguno con .quick
   (window.__carga || Promise.resolve()).then(() => (nextLunge = performance.now() + (document.documentElement.classList.contains('quick') ? LUNGE_AT - 2300 : LUNGE_AT - 2000) + 600));
   const lunge = (s, e) => {
-    // e: 0 quieta, 1 en lo mas cerca
+    // e: 0 quieta, 1 en lo mas cerca. El golpe de luz lo pinta el lienzo con s.hit
     s.hit = e;
     s.c._tz = (LUNGE_Z * e).toFixed(1);
-    // el golpe de luz va en la opacidad del cometa y del destello, escrita en cada uno: como variable heredada
-    // (--hit) recalculaba todo el contenido de la tarjeta en cada fotograma de la embestida. En reposo
-    // (e = 0) se quita y manda el CSS, que da lo mismo (0,75 y 0)
-    const h = e.toFixed(3);
-    if (s.haz) s.haz.style.opacity = e > 0 ? String(0.75 + h * 0.25) : '';
-    if (s.golpe) s.golpe.style.opacity = e > 0 ? h : '';
     transformar(s.c);
-  };
-  const envelope = u => {
-    if (u < UP) { const k = u / UP; return 1 - (1 - k) ** 3; }
-    if (u < UP + HOLD) return 1;
-    const k = Math.min(1, (u - UP - HOLD) / BACK);
-    return 1 - k * k * (3 - 2 * k);
   };
   const step = now => {
     // en pantallas tactiles no hay cursor que seguir: 30 imagenes por segundo bastan para el vaiven
     if (now - last < (fino ? 15 : 32)) { raf = requestAnimationFrame(step); return; }
     let dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    encender(now);
     const t = now / 1000;
     if (lungeI < 0 && now >= nextLunge) {
       // siguiente tarjeta en orden, saltando la que esta bajo el cursor
@@ -193,12 +271,14 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
         const s = st[i];
         s.z0 = s.c.style.zIndex;
         s.c.style.zIndex = '9';
+        // el hilo del lienzo pinta el golpe de luz con la misma curva y el mismo reloj
+        manda({ t: 'golpe', i, t0: epoca(now) });
       } else nextLunge = now + 600;
     }
     if (lungeI >= 0) {
       const s = st[lungeI];
       const u = now - lungeT;
-      lunge(s, envelope(u));
+      lunge(s, envolvente(u));
       if (u >= UP + HOLD + BACK) {
         lunge(s, 0);
         s.c.style.zIndex = s.z0 ?? '';
@@ -235,21 +315,15 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
         c._ry = ry;
         transformar(c);
       }
-      // profundidad: el contenido se adelanta hacia donde se inclina la tarjeta. Se escribe en el icono y
-      // el dibujo, no como variable heredada en la tarjeta (eso recalculaba todo su contenido por imagen)
-      const pr = `${(s.ry * 0.45).toFixed(1)}px ${(-s.rx * 0.45).toFixed(1)}px`;
-      if (pr !== s.pr) { s.pr = pr; for (const e of s.prof) e.style.translate = pr; }
-      // sin cursor el brillo queda quieto: moverlo repintaba la tarjeta en cada imagen
-      if (!fino || (!s.cur && !s.glareActive)) continue;
-      // El brillo solo repinta durante la interacción y vuelve al centro al salir.
-      if (!s.cur) {
-        s.glareActive = false;
-        px = py = .5;
-      } else s.glareActive = true;
-      // tamano cacheado (ResizeObserver): leer offsetWidth tras escribir estilos forzaba un recalculo por fotograma
-      const gx = (px * s.w).toFixed(1), gy = (py * s.h).toFixed(1);
-      if (s.gx !== gx) s.g?.style.setProperty('--gx', (s.gx = gx) + 'px');
-      if (s.gy !== gy) s.g?.style.setProperty('--gy', (s.gy = gy) + 'px');
+      if (hilo) continue;
+      // sin hilo aparte el lienzo se pinta aqui. Brillo: sigue al cursor y sube al 15 % en 0,3 s; al salir
+      // vuelve a su sitio. Tamano cacheado (ResizeObserver): leer offsetWidth tras escribir estilos forzaba
+      // un recalculo por fotograma
+      const p = s.p;
+      if (s.cur) { p.gx = px * s.w - 1; p.gy = py * s.h - 1; } else p.gx = p.gy = null;
+      p.ga += ((s.cur ? 0.15 : 0.1) - p.ga) * Math.min(1, dt / 0.1);
+      p.hit = s.hit;
+      pintar(s, now);
     }
     raf = requestAnimationFrame(step);
   };
@@ -258,9 +332,19 @@ for (const c of cards) c.addEventListener('click', e => deck.goTo(c.dataset.open
     grid?.classList.toggle('quieta', !on);
     if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(step); }
     if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+    manda({ t: 'marcha', on, quieto: reduce.matches });
     // al pararse, la tarjeta que embestia vuelve a su sitio y a su capa
-    if (!on && lungeI >= 0) { const s = st[lungeI]; lunge(s, 0); s.c.style.zIndex = s.z0 ?? ''; lungeI = -1; nextLunge = performance.now() + 1200; }
-    if (reduce.matches) for (const s of st) { s.c._rx = s.c._ry = 0; transformar(s.c); }
+    if (!on && lungeI >= 0) {
+      const s = st[lungeI];
+      lunge(s, 0);
+      s.p.hit = 0;
+      manda({ t: 'golpe', i: lungeI, t0: 0 });
+      pintar(s, performance.now());
+      s.c.style.zIndex = s.z0 ?? '';
+      lungeI = -1;
+      nextLunge = performance.now() + 1200;
+    }
+    if (reduce.matches) for (const s of st) { s.c._rx = s.c._ry = 0; transformar(s.c); pintar(s, performance.now()); }
   };
   window.__carga.then(() => { started = true; sync(); });
   const hero = $('.hero');

@@ -5,7 +5,7 @@ import { DRIBBBLE } from './data.js';
 import { usar, demoVideo } from './demo-video.js';
 import { tituloDiseno } from './titulos.js';
 import { arcoGaleria } from './arco.js';
-import { alAcercarse, esperaMedia, preparar } from './cerca.js';
+import { alAcercarse, esperaMedia, preparar, raizScroll } from './cerca.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 import { reduce, soloMov } from './quieto.js';
@@ -591,14 +591,29 @@ export function muroPiezas(wall, cat) {
   });
 }
 // en escritorio con WebGL2 la tira curva (arco.js); si no, el muro de columnas
+// La galeria curva crea un contexto WebGL, y esa llamada espera a la grafica: con la portada recien abierta
+// (videos, la entrada de las tarjetas) se midieron 5 s de pagina congelada en un portatil Intel HD 520.
+// Se monta con el hilo libre, pasada la entrada, o en cuanto su pantalla asoma, lo que llegue antes.
+const conCalma = wall => new Promise(fin => {
+  let hecho = false;
+  const ya = () => { if (hecho) return; hecho = true; io.disconnect(); fin(); };
+  const io = new IntersectionObserver(es => es.some(e => e.isIntersecting) && ya(), { root: raizScroll(wall), rootMargin: '25% 0px' });
+  io.observe(wall);
+  const ocioso = window.requestIdleCallback || (f => setTimeout(f, 200));
+  (window.__carga || Promise.resolve()).then(() => setTimeout(() => ocioso(ya, { timeout: 4000 }), 2500));
+});
 const identidades = async root => {
   const wall = root.querySelector('.id-wall');
   if (!wall) return;
-  // en la galeria curva la pieza central llega a unos 600 px: 1000 de ancho, 1600 en pantallas de alta densidad
-  const ids = DRIBBBLE.filter(d => d.cat === 'identidad').map(d => ({ img: d.img.replace(/resize=\d+x\d+/, devicePixelRatio > 1.4 ? 'resize=1600x1200' : 'resize=1000x750'), alt: d.title.split(/ [-:|] | for /)[0] }));
+  // en la galeria la pieza central mide unos 470 px de ancho y la foto se amplia 1,18 para derivar dentro:
+  // 1000 px bastan con la densidad de lienzo de 1,5 (arco.js) y 800 en pantallas normales. Pedir 1600 obligaba
+  // a decodificar y reducir cada foto
+  const ids = DRIBBBLE.filter(d => d.cat === 'identidad').map(d => ({ img: d.img.replace(/resize=\d+x\d+/, devicePixelRatio > 1.2 ? 'resize=1000x750' : 'resize=800x600'), alt: d.title.split(/ [-:|] | for /)[0] }));
   // sin grafica real (se sabe en un hilo aparte, window.__glSoftP) va el muro de columnas
   const soft = await window.detectarGrafica();
-  if (soft || !arcoGaleria(wall, ids)) muroPiezas(wall, 'identidad');
+  if (soft) return muroPiezas(wall, 'identidad');
+  await conCalma(wall);
+  if (!arcoGaleria(wall, ids, () => muroPiezas(wall, 'identidad'))) muroPiezas(wall, 'identidad');
 };
 
 // 2.1 grabado: la misma secuencia como video en bucle (herramientas/grabar/ventana21.cjs). El boton

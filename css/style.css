@@ -218,24 +218,6 @@ svg use { pointer-events: none; }
   transform: translateZ(40px);
 }
 .hc-sub { font-size: 14px; opacity: 0.72; transform: translateZ(25px); }
-/* circulo de luz ya pintado que main.js desplaza hasta el cursor: solo translate y opacidad */
-.hc-glare {
-  --gx: 50%;
-  --gy: 50%;
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 150%;
-  aspect-ratio: 1;
-  pointer-events: none;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(236 242 255), transparent);
-  translate: calc(var(--gx) - 50%) calc(var(--gy) - 50%);
-  opacity: 0;
-  transition: opacity 0.3s;
-  will-change: translate, opacity;
-}
-.hub-card:hover .hc-glare { opacity: 0.15; }
 .hc-anim { position: relative; align-self: center; height: 120px; margin: 10px 0; transform: translateZ(30px); }
 
 /* dibujos de las tarjetas: un canvas por tarjeta, los pinta js/dibujos.js */
@@ -1828,11 +1810,6 @@ html.deck .scr.is-revealing > .scr-veil { opacity: 1; visibility: visible; trans
 html:not(.deck) .scr-veil { display: none; }
 html.deck .scr { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 
-/* El cometa del borde se para cuando la portada no se ve (main.js pone .quieta en la rejilla);
-   los dibujos en canvas se paran solos en js/dibujos.js */
-/* !important: la regla de portada.css que enciende el cometa tras la entrada es mas especifica y su
-   'animation' devolvia el estado a running, asi que el cometa nunca se paraba */
-.orbit.quieta .hc-beam { animation-play-state: paused !important; }
 
 /* Las pantallas vecinas se preparan fuera de la vista: asi los IntersectionObserver de cada
    seccion saben que no se ven y paran sus animaciones, videos y flujos */
@@ -2375,8 +2352,7 @@ html.deck .tira .scr[data-est] > .scr-in { display: none; }
 
 /* pantalla fuera de la vista (js/main.js): sus animaciones en bucle se congelan hasta que vuelva */
 .scr.fuera, .scr.fuera *, .scr.fuera *::before, .scr.fuera *::after { animation-play-state: paused !important; }
-/* modo ligero: fuera los adornos que se mueven solos (cometas de las tarjetas, aviso de desplazar) */
-html.ligero .hc-beam, html.ligero .hc-flash { display: none; }
+/* modo ligero: fuera el aviso de desplazar, que se mueve solo */
 html.ligero .hero-hint i, html.ligero .hero-hint span { animation: none !important; }
 
 /* modo ligero, tambien: los bucles CSS (pulsos, cintas, halos, brillos) dan una sola vuelta y se quedan en su
