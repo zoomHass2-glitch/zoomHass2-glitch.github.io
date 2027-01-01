@@ -1830,7 +1830,9 @@ html.deck .scr { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 
 /* El cometa del borde se para cuando la portada no se ve (main.js pone .quieta en la rejilla);
    los dibujos en canvas se paran solos en js/dibujos.js */
-.orbit.quieta .hc-beam { animation-play-state: paused; }
+/* !important: la regla de portada.css que enciende el cometa tras la entrada es mas especifica y su
+   'animation' devolvia el estado a running, asi que el cometa nunca se paraba */
+.orbit.quieta .hc-beam { animation-play-state: paused !important; }
 
 /* Las pantallas vecinas se preparan fuera de la vista: asi los IntersectionObserver de cada
    seccion saben que no se ven y paran sus animaciones, videos y flujos */
@@ -2015,6 +2017,12 @@ html.deck .tira {
   mask-repeat: no-repeat;
 }
 html.deck .tira::-webkit-scrollbar { display: none; }
+/* La tira unica se desplaza en su propia capa. Es transparente (deja ver el video de ondas de detras) y por
+   eso Chrome no la componia, para conservar el suavizado subpixel del texto: en cada paso de scroll volvia a
+   rasterizar la ventana entera. Medido sin grafica, a CPU x4 y con gestos de rueda: de 6,5 s de rasterizado en
+   13 s de scroll a unos 2 s, y la mitad de tiempo en tareas largas. Chrome podria pasar el texto a suavizado en
+   gris; en las capturas de control no cambio. No darle fondo opaco: taparia las ondas de la portada. */
+html.deck .tira-unica { will-change: scroll-position; }
 html.deck .tira.is-near { display: block; }
 html.deck .tira.is-on, html.deck .tira.is-leaving { visibility: visible; }
 html.deck .tira.is-leaving { z-index: 1; pointer-events: none; }
@@ -2049,14 +2057,22 @@ html.deck .fondo-tramo { display: block; position: fixed; inset: 0; z-index: -2;
 html.deck .fondo-vista { position: absolute; inset: 0; overflow: hidden; }
 /* muro (seccion 02): va dentro de la tira con el alto de su tramo y se desplaza con el contenido, por encima de las capas fijas */
 html.deck .fondo-tramo.fondo-muro { position: absolute; inset: auto 0; z-index: -1; }
+/* Las capas fijas van pegadas (sticky) dentro de la tira, no position: fixed. Se ven igual, pero una capa fija
+   cuelga del desplazamiento de la ventana, y su video, encima del contenido de la tira, impedia al compositor
+   saber que habia que desplazar: cada gesto de rueda sobre el fondo del final preguntaba al hilo principal.
+   Altura y margen en la misma unidad para que no ocupen sitio en la tira (dvh sigue a la barra del movil). */
+html.deck .tira-unica > .fondo-tramo:not(.fondo-muro) { position: sticky; inset: auto; top: 0; height: 100vh; height: 100dvh; margin-bottom: -100vh; margin-bottom: -100dvh; }
 html.deck .fondo-tramo.fondo-muro.funde { --m: linear-gradient(#0000, #000 var(--funde, 240px)); }
 html.deck .fondo-tramo.fondo-muro.alarga { --m: linear-gradient(#000 calc(100% - var(--funde, 240px)), #0000); }
 html.deck .fondo-tramo.fondo-muro.funde.alarga { --m: linear-gradient(#0000, #000 var(--funde, 240px), #000 calc(100% - var(--funde, 240px)), #0000); }
 html.deck .fondo-tramo.fondo-muro:is(.funde, .alarga).borde { -webkit-mask-image: var(--m); mask-image: var(--m); }
 /* muro grabado: video alto, arriba del tramo, estirado al ancho (el alto lo pone fondos.js) */
 html.deck .fondo-muro .fondo-vista > video { object-fit: fill; }
-html.deck .fondo-vista > :is(canvas, video) { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
-html.deck .fondo-vista > :is(canvas, video).on { opacity: var(--o, 0.9); }
+html.deck .fondo-vista > :is(canvas, video, img) { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; }
+html.deck .fondo-vista > :is(canvas, video, img).on { opacity: var(--o, 0.9); }
+/* muro como foto (fondos.js, equipos sin grafica): la foto y sus estrias se pintan con el contenido, sin capas propias */
+html.deck .fondo-muro .fondo-vista > img { object-fit: fill; }
+html.muro-foto.deck .fondo-muro .fondo-vista > .scr-ov { will-change: auto; }
 html.deck .fondo-vista > .scr-ov { position: absolute; inset: 0; z-index: auto; }
 
 /* 1.1 el titulo encabeza la pantalla del flujo: titulo y lienzo son una sola pantalla */
@@ -2422,7 +2438,7 @@ html.ligero .top *, html.ligero .menu-lado * { animation-iteration-count: 1 !imp
 }
 
 /* El mismo tono de la sección mientras llega el primer fotograma. */
-html.deck [data-muro-auto] .fondo-vista:not(:has(video.on)) {
+html.deck [data-muro-auto] .fondo-vista:not(:has(video.on, img.on)) {
   background: radial-gradient(ellipse at 25% 25%, #743126, transparent 35%), linear-gradient(#210c0b, #100608);
 }
 #automatizacion .ae-cta .btn-solid {

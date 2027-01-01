@@ -175,6 +175,8 @@ dialog.voz-consent {
 .sub.oido i {display:block;width:3px;height:20px;border-radius:2px;background:#ffc2b0;transform-origin:center;transform:scaleY(.2);transition:transform .08s linear}
 
 canvas.voz-granos {position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+/* fuera mientras no vuela nada (hud.js): el reset global de canvas anula el atributo hidden */
+canvas.voz-granos[hidden] {display:none}
 /* el dato viaja de la frase a su casilla como una píldora */
 .voz-chip {position:fixed;z-index:61;pointer-events:none;display:inline-flex;align-items:center;gap:7px;padding:8px 13px 8px 10px;border-radius:999px;
   font:600 13px/1 var(--f-ui);color:#1e0e0c;background:#fff8f3;white-space:nowrap;box-shadow:0 14px 34px #0b030299,0 0 0 1px #fff}

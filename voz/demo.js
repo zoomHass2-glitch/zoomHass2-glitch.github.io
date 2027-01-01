@@ -1,4 +1,4 @@
-import { crearHud } from './hud.js?v=11';
+import { crearHud } from './hud.js?v=12';
 import { crearLlamada } from './llamada.js?v=4';
 import { VOCES } from './guion.js?v=1';
 const root = document.querySelector('.voz');

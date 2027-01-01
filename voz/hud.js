@@ -70,6 +70,10 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
   const lienzo = document.createElement('canvas');
   lienzo.className = 'voz-granos';
   lienzo.setAttribute('aria-hidden', 'true');
+  // oculto mientras no vuela nada: fijo y del tamaño de la ventana, compartía capa con la barra de progreso y el
+  // compositor no podía decidir solo qué había que desplazar (preguntaba al hilo principal al empezar cada gesto
+  // de rueda, y si ese hilo estaba ocupado el scroll esperaba)
+  lienzo.hidden = true;
   document.body.append(lienzo);
   const ctx = lienzo.getContext('2d');
 
@@ -91,7 +95,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
         t0: t + i * 18, d: 380 + Math.random() * 260, g: azar(GLIFOS), s: fuerte ? 13 : 10 + Math.random() * 3,
         c: azar(['255,194,176', '255,156,122', '255,244,237', '230,90,72']) });
     }
-    if (!vuelo) vuelo = requestAnimationFrame(pinta);
+    if (!vuelo) { lienzo.hidden = false; vuelo = requestAnimationFrame(pinta); }
   }
   function pinta(t) {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -111,7 +115,7 @@ export function crearHud({ panel, contenido, orbe, idioma, reducido }) {
       ctx.fill();
     }
     vuelo = granos.length ? requestAnimationFrame(pinta) : 0;
-    if (!vuelo) ctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (!vuelo) { ctx.clearRect(0, 0, innerWidth, innerHeight); lienzo.hidden = true; }
   }
 
   // el dato se teclea de izquierda a derecha con un cursor que desaparece al terminar

@@ -14,6 +14,17 @@ const { sin, cos, exp, abs, sqrt, min, max } = Math;
 // ?vivo calcula los fondos en el navegador (como antes); ?grabar ademas expone el pintor para
 // herramientas/grabar/fondos.cjs, que los graba como video en bucle
 const VIVO = /[?&](vivo|grabar)/.test(location.search);
+// Sin grafica (compositor por software) el muro va como foto fija del mismo video. El video mide 7 pantallas
+// de alto, el navegador lo pone en su propia capa y tiene que separar en otra capa todo lo que pasa por
+// encima; el compositor por software no llega: 14 imagenes por segundo al desplazar y paradas de hasta
+// 4,7 s, medidas a CPU x4. Con la foto el muro se pinta con el contenido. ?muro=video o ?muro=foto lo fuerzan.
+// La foto es el primer fotograma de cada video (assets/video/fondos/*.webp): si se vuelve a grabar un muro,
+// hay que sacarla otra vez (ffmpeg -i X.mp4 -frames:v 1 -c:v libwebp -quality 88 X.webp).
+const MURO = (location.search.match(/[?&]muro=(foto|video)/) || [])[1] || '';
+// sin respuesta en 6 s se queda el video (la deteccion por software tarda unos 2 s)
+const sinGrafica = () => MURO ? Promise.resolve(MURO === 'foto') : Promise.race([
+  window.detectarGrafica?.() || false, new Promise(r => setTimeout(r, 6000, false)),
+]);
 const sat = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = v => v * v * (3 - 2 * v);
 
@@ -370,12 +381,16 @@ function tramos({ tira, reduce }) {
   };
   // video: se carga al acercarse, suena (sin audio) solo mientras se ve y cambia de archivo al girar el movil
   const vertical = matchMedia('(orientation: portrait)');
+  let decidido = false;
   const fuente = it => {
+    if (it.foto) return fotoSrc(it);
     if (!it.cargado) return;
     const src = new URL(vertical.matches ? it.rec.v : it.rec.h, location.href).href;
     if (it.vid.src !== src) { it.vid.classList.remove('on'); it.vid.src = src; }
   };
   const gestionar = it => {
+    // el muro no pide su video hasta saber si va como foto
+    if (it.foto || (it.muro && !decidido)) return;
     // El fundido se extiende fuera del tramo. No iniciar un vídeo móvil
     // por unos píxeles del fondo anterior o de la siguiente sección.
     const ver = it.al > 0 && (innerWidth > 760 || !it.muro ||
@@ -443,6 +458,7 @@ function tramos({ tira, reduce }) {
     if (it.vid) {
       // el video cubre rec.s pantallas: cada pantalla del dibujo mide lo que la ventana
       it.vid.style.height = `${Math.max(it.rec.s * H, it.bot - it.top)}px`;
+      if (it.foto) it.foto.style.height = it.vid.style.height;
       it.capa.style.top = `${it.top}px`;
       it.capa.style.height = `${it.bot - it.top}px`;
       return;
@@ -638,7 +654,30 @@ function tramos({ tira, reduce }) {
   }
   // los videos de fondo tambien pasan por la cola de carga: se piden por orden de cercania, y la cola no pasa
   // al siguiente hasta que este puede reproducirse seguido (con solo el primer fotograma entraba en vista y se paraba)
-  for (const it of items) if (it.vid && innerWidth > 760) encolar(it.tr.scrs, () => {
+  // muro como foto: el <video> sale del DOM (sin decodificar nada) y en su sitio queda un <img> del mismo tamano
+  const fotoSrc = it => {
+    const src = (vertical.matches ? it.rec.v : it.rec.h).replace(/\.mp4$/, '.webp');
+    if (it.foto.getAttribute('src') !== src) it.foto.src = src;
+  };
+  const aFoto = () => {
+    document.documentElement.classList.add('muro-foto');
+    for (const it of items) {
+      if (!it.muro || !it.vid || it.foto) continue;
+      const img = it.foto = document.createElement('img');
+      img.alt = '';
+      img.decoding = 'async';
+      img.style.cssText = it.vid.style.cssText;
+      img.addEventListener('load', () => img.classList.add('on'));
+      if (!it.vid.paused) it.vid.pause();
+      it.vid.replaceWith(img);
+      if (it.cargado) { it.vid.removeAttribute('src'); it.vid.load(); }
+      fotoSrc(it);
+    }
+  };
+  const grafica = items.some(it => it.muro && it.vid) ? sinGrafica() : Promise.resolve(false);
+  grafica.then(s => { if (s) aFoto(); decidido = true; items.forEach(it => it.muro && it.vid && gestionar(it)); });
+  for (const it of items) if (it.vid && innerWidth > 760) encolar(it.tr.scrs, async () => {
+    if (it.muro && await grafica) return esperaMedia(it.foto, 'load', 10000);
     if (!it.cargado) { it.cargado = true; it.vid.preload = 'auto'; fuente(it); }
     return esperaMedia(it.vid);
   });
